@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Audiofilus</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="A pixel-art music player for Linux handhelds. The music keeps playing while you game, and sleep mode turns the screen off so you can control it from your pocket.">
+<meta name="description" content="A pixel-art music player for Linux handhelds, also on Linux, Windows, macOS, Android and iPhone. The music keeps playing while you game, and sleep mode turns the screen off so you can control it from your pocket.">
 <meta property="og:title" content="Audiofilus">
 <meta property="og:description" content="A pixel-art music player for Linux handhelds. Keep the music going while you game.">
 <meta property="og:image" content="https://juanvillacortac.github.io/audiofilus/img/og.png">
@@ -377,7 +377,7 @@ footer img { height: 56px; width: auto; }
           <a class="btn" href="https://github.com/juanvillacortac/audiofilus">Source on GitHub</a>
           <a class="btn coffee" href="https://ko-fi.com/juanvillacortac">☕ Ko-fi</a>
         </div>
-        <p class="note">Knulli · muOS · ROCKNIX · ArkOS · dArkOS · EmuELEC — also on Linux and Windows desktops, and on iPhone.</p>
+        <p class="note">Knulli · muOS · ROCKNIX · ArkOS · dArkOS · EmuELEC — also on Linux, Windows and macOS, and on Android and iPhone.</p>
       </div>
       <div class="device">
         <span class="led" aria-hidden="true"></span>
@@ -652,7 +652,7 @@ footer img { height: 56px; width: auto; }
           <li>Optional: put a <strong>yt-dlp</strong> binary in the app's <strong>yt-dlp/</strong> folder to enable YouTube Music.</li>
         </ol>
         <p class="note">On muOS you can skip PortMaster: copy <strong>audiofilus.muxapp</strong> to the <strong>ARCHIVE</strong> folder of your SD card and install it from the Archive Manager; it shows up under Applications.</p>
-        <p class="note">On a Linux or Windows PC, see <a href="#desktop">Desktop</a>.</p>
+        <p class="note">On a Linux, Windows or Mac computer, see <a href="#desktop">Desktop</a>. On a phone, see <a href="#mobile">Phones</a>.</p>
         <p class="note">Each system is detected at startup. Lid, power button, battery saver and volume use that system's own tools; on a desktop all of that is skipped.</p>
       </div>
       <div class="points">
@@ -679,15 +679,15 @@ docker build --target dist --output dist .
         <div class="head">
           <span class="eyebrow">Desktop</span>
           <h2>At home on your PC</h2>
-          <p class="lede">The same player runs on Linux and Windows, one small binary. On Linux it fits in like a native app on GNOME, KDE, Hyprland and Omarchy.</p>
+          <p class="lede">The same player runs on Linux, Windows and macOS. On Linux it fits in like a native app on GNOME, KDE, Hyprland and Omarchy.</p>
         </div>
         <div class="point">
           <h3>In your app launcher</h3>
-          <p>Audiofilus shows up with its icon, and right-clicking it offers play/pause, next and previous. Window rules and docks recognize its window. Files and folders open with it from your file manager, on Linux and Windows.</p>
+          <p>Audiofilus shows up with its icon, and right-clicking it offers play/pause, next and previous. Window rules and docks recognize its window. Files and folders open with it from your file manager or the Finder.</p>
         </div>
         <div class="point">
           <h3>Media keys and your bar</h3>
-          <p>It speaks MPRIS, so your keyboard's media keys, headphones and the desktop's media widget control it, with the cover and the song title. On Omarchy that works with nothing to set up.</p>
+          <p>It speaks MPRIS, so your keyboard's media keys, headphones and the desktop's media widget control it, with the cover and the song title. On Omarchy that works with nothing to set up. On a Mac, the media keys, AirPods and Control Center control it.</p>
         </div>
         <div class="point">
           <h3>Still plays in the background</h3>
@@ -695,7 +695,7 @@ docker build --target dist --output dist .
         </div>
         <div class="point">
           <h3>In your system tray</h3>
-          <p>The Audiofilus CD sits in the tray, on Linux and Windows: click it to open the player, middle-click to pause, or open its menu for what's playing, play/pause, next, previous, shuffle and quit.</p>
+          <p>The Audiofilus CD sits in the tray, on Linux and Windows: click it to open the player, middle-click to pause, or open its menu for what's playing, play/pause, next, previous, shuffle and quit. On a Mac it sits in the menu bar, and a click opens the menu.</p>
         </div>
         <div class="point">
           <h3>Any window shape</h3>
@@ -724,6 +724,7 @@ docker build --target dist --output dist .
         </ol>
         <p class="note">Uninstall: <code>audiofilus quit; audiofilus desktop uninstall; rm -rf ~/.local/share/audiofilus ~/.local/bin/audiofilus*</code></p>
         <p class="note">Windows 10 or later: download <a href="https://github.com/juanvillacortac/audiofilus/releases/latest">audiofilus-windows-amd64.zip</a>, unzip it anywhere and run <strong>audiofilus.exe</strong>.</p>
+        <p class="note">macOS 12 or later, Apple Silicon or Intel: download <a href="https://github.com/juanvillacortac/audiofilus/releases/latest">Audiofilus-macos.dmg</a>, open it and drag Audiofilus to Applications. The app isn't notarized, so the first time right-click it and choose <strong>Open</strong>.</p>
       </div>
     </div>
   </section>
@@ -731,9 +732,9 @@ docker build --target dist --output dist .
   <section class="band" id="mobile">
     <div class="wrap">
       <div class="head">
-        <span class="eyebrow">iPhone and iPad</span>
+        <span class="eyebrow">Android, iPhone and iPad</span>
         <h2>In your pocket, for real</h2>
-        <p class="lede">The same pixel player on iOS, made for your fingers: everything is tappable, lists scroll under your thumb with momentum, and the music keeps playing with the screen locked.</p>
+        <p class="lede">The same pixel player on your phone, made for your fingers: everything is tappable, lists scroll under your thumb with momentum, and the music keeps playing with the screen locked.</p>
       </div>
       <div class="trio phones">
         <figure class="figure"><img class="shot px" src="img/phone-player.png" alt="Now Playing on an iPhone: a big album cover with the vinyl peeking out, the song, the controls and the spectrum, with large touch buttons at the bottom" width="240" height="520" loading="lazy"></figure>
@@ -742,10 +743,11 @@ docker build --target dist --output dist .
       </div>
       <div class="trio">
         <div class="point"><h3>Touch first</h3><p>Tap rows, covers, tabs and buttons; drag lists with your thumb; the button bar has real buttons, and the games have touch controls of their own. In portrait, tabs open from a button.</p></div>
-        <div class="point"><h3>Lock screen and Control Center</h3><p>The cover, the song and the controls on the lock screen, in Control Center, on your headphones and in CarPlay. AAC from iTunes and AAC radio play through Apple's own decoder.</p></div>
-        <div class="point"><h3>Your music, your way</h3><p>Copy songs into <em>On My iPhone → Audiofilus</em> in the Files app, pick any folder from iCloud Drive, or skip local music and stream from Subsonic, Navidrome or Jellyfin, radio, podcasts and YouTube Music. Songs also open in Audiofilus from Files and other apps.</p></div>
+        <div class="point"><h3>Lock screen and Control Center</h3><p>The cover, the song and the controls on the lock screen, in Control Center, on your headphones and in CarPlay; on Android, in the notification. AAC from iTunes and AAC radio play through Apple's own decoder.</p></div>
+        <div class="point"><h3>Your music, your way</h3><p>Copy songs into <em>On My iPhone → Audiofilus</em> in the Files app, pick any folder from iCloud Drive, or skip local music and stream from Subsonic, Navidrome or Jellyfin, radio, podcasts and YouTube Music. Songs also open in Audiofilus from Files and other apps. On Android, pick any folder in Settings → Folder.</p></div>
       </div>
       <p class="note">An unsigned <strong>audiofilus-ios-unsigned.ipa</strong> comes with every <a href="https://github.com/juanvillacortac/audiofilus/releases/latest">release</a>: install it with <a href="https://sideloadly.io">Sideloadly</a> or <a href="https://altstore.io">AltStore</a>, which sign it with your own Apple ID. Or add the source <code>https://juanvillacortac.github.io/audiofilus/altstore.json</code> to AltStore, SideStore or LiveContainer: new releases show up there as updates.</p>
+      <p class="note">On Android, phones, tablets, Android handhelds and TV boxes: install <strong>audiofilus.apk</strong> from the latest <a href="https://github.com/juanvillacortac/audiofilus/releases/latest">release</a>. New versions install from Settings → Update. Opus, tracker modules and console music don't play there yet.</p>
     </div>
   </section>
 
@@ -757,9 +759,9 @@ docker build --target dist --output dist .
         <p class="lede">The same player on every screen you have.</p>
       </div>
       <div class="road">
-        <div class="stop"><span class="state now">Runs today</span><h3>Desktop</h3><p>Linux and Windows, with launcher, tray, media keys, mouse and touch, and crisp pixel scaling at any window shape. Next: layouts made for big windows.</p></div>
+        <div class="stop"><span class="state now">Runs today</span><h3>Desktop</h3><p>Linux, Windows and macOS, with launcher, tray, media keys, mouse and touch, and crisp pixel scaling at any window shape. Next: layouts made for big windows.</p></div>
         <div class="stop"><span class="state now">Runs today</span><h3>iOS</h3><p>iPhone and iPad as an unsigned app: touch-first interface, background playback, lock screen and Control Center. Next: a signed build.</p></div>
-        <div class="stop"><span class="state next">Planned</span><h3>Android</h3><p>The same mobile app on Android, with background playback through the system's media session.</p></div>
+        <div class="stop"><span class="state now">Runs today</span><h3>Android</h3><p>Phones, tablets, Android handhelds and TV boxes, with background playback and the controls in the notification. Next: Opus, tracker modules and console music.</p></div>
       </div>
     </div>
   </section>

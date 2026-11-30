@@ -25,7 +25,7 @@
   <img src="site/img/vis-lake.webp" alt="Lake visualizer" width="320">
 </p>
 
-Runs on **Knulli, muOS, ROCKNIX, ArkOS, dArkOS and EmuELEC** through PortMaster (and as a native app on muOS; tested on an Anbernic RG34XX-SP), on **Linux and Windows** desktops, and on **iPhone and iPad**.
+Runs on **Knulli, muOS, ROCKNIX, ArkOS, dArkOS and EmuELEC** through PortMaster (and as a native app on muOS; tested on an Anbernic RG34XX-SP), on **Linux, Windows and macOS** desktops, and on **Android, iPhone and iPad**.
 
 ## Support
 
@@ -254,6 +254,10 @@ Every release has an unsigned `audiofilus-ios-unsigned.ipa`. Install it with [Si
 
 **AltStore, SideStore or LiveContainer source:** add `https://juanvillacortac.github.io/audiofilus/altstore.json` as a source and every new release shows up as an update.
 
+### Android
+
+Install `audiofilus.apk` from the [latest release](https://github.com/juanvillacortac/audiofilus/releases/latest) on a phone, tablet, Android handheld or TV box. New versions install from Settings → Update. The music folder starts as the phone's `Music`; pick another in Settings → Folder. Opus, tracker modules and console music don't play on Android yet. Details in [docs/android.md](docs/android.md).
+
 ### Windows
 
 On Windows 10 or later, grab `audiofilus-windows-amd64.zip`, unzip it anywhere and run `audiofilus.exe`. Everything plays out of the box, AAC/M4A, Opus, tracker modules, console music and AAC/HLS radio included: the zip carries the decoder DLLs next to the `.exe` (mpg123, opusfile, libxmp and libgme from MSYS2, and fdk-aac and a cut-down FFmpeg for WMA built with zig; their licenses are in `licenses/`). For YouTube Music, put `yt-dlp.exe` in a `yt-dlp` folder next to it, and `ffmpeg.exe` on `PATH` to convert downloads to MP3.
@@ -312,7 +316,7 @@ Releases are built by GitHub Actions when a `v*` tag is pushed.
 - **Handhelds:** an OpenGL ES 2.0 path for devices without GLES 3 (for now it needs OpenGL ES 3.2).
 - **Desktop:** Windows system media controls, layouts made for big windows.
 - **iOS:** a signed build.
-- **Android:** the same mobile app (the `mobile/` package already builds for it with ebitenmobile).
+- **Android:** Opus, tracker modules and console music.
 
 ## License
 
