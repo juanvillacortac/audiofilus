@@ -29,6 +29,10 @@ const (
 	ActVolUp  // + : sube el volumen de audiofilus
 	ActVolDown
 	ActGuide // FN / F1: mientras se mantiene, la guía de controles
+	// ActLyrics es Y en el mando (el mismo botón que ActPause) y L en el
+	// teclado: en Now Playing abre y cierra la letra, porque ahí A ya pausa.
+	// En el teclado Espacio sigue pausando, por eso tiene su propia tecla.
+	ActLyrics
 	actCount
 )
 
@@ -54,6 +58,7 @@ var (
 		ActVolUp:    {ebiten.KeyEqual, ebiten.KeyNumpadAdd},
 		ActVolDown:  {ebiten.KeyMinus, ebiten.KeyNumpadSubtract},
 		ActGuide:    {ebiten.KeyF1},
+		ActLyrics:   {ebiten.KeyL},
 	}
 	actionButtons = [actCount][]ebiten.StandardGamepadButton{
 		ActUp:       {ebiten.StandardGamepadButtonLeftTop},
@@ -71,6 +76,7 @@ var (
 		ActSeekFwd:  {ebiten.StandardGamepadButtonFrontBottomRight},
 		ActSelect:   {ebiten.StandardGamepadButtonCenterLeft},
 		ActGuide:    {ebiten.StandardGamepadButtonCenterCenter},
+		ActLyrics:   {ebiten.StandardGamepadButtonRightTop},
 	}
 )
 
@@ -326,7 +332,7 @@ func (in *Input) buttons(a Action) []ebiten.StandardGamepadButton {
 			return actionButtons[ActConfirm]
 		case ActShuffle:
 			return actionButtons[ActPause]
-		case ActPause:
+		case ActPause, ActLyrics:
 			return actionButtons[ActShuffle]
 		}
 	}

@@ -31,6 +31,10 @@ func (a *App) guideRows() (own, all []hint) {
 	switch {
 	case a.dock.open:
 		own = []hint{{"<>", "g_dock_move"}, {"SEL/A", "g_dock_go"}, {"B", "h_close"}}
+	case a.screen == NowPlaying && a.lyricsButton() && a.input.usingPad:
+		own = []hint{{"A", "g_pause"}, {"Y", "lyr_title"}, {"<>", "g_tap_skip"}, {"<> ...", "g_hold_seek"}, {"X", "g_shuffle"}, {"X X", "g_random"}, {"B", "g_library"}}
+	case a.screen == NowPlaying && a.lyricsButton():
+		own = []hint{{"A/Y", "g_pause"}, {"=L", "lyr_title"}, {"<>", "g_tap_skip"}, {"<> ...", "g_hold_seek"}, {"X", "g_shuffle"}, {"X X", "g_random"}, {"B", "g_library"}}
 	case a.screen == NowPlaying:
 		own = []hint{{"A/Y", "g_pause"}, {"<>", "g_tap_skip"}, {"<> ...", "g_hold_seek"}, {"X", "g_shuffle"}, {"X X", "g_random"}, {"B", "g_library"}}
 	case a.screen == LibraryScreen && a.searchTyping():
@@ -92,6 +96,9 @@ func (a *App) guideRows() (own, all []hint) {
 	}
 	if a.screen == Blocks && a.tetKeyboard() {
 		all[3] = hint{"=P", "g_pause"} // Espacio suelta la pieza
+	}
+	if a.lyricsButton() && a.input.usingPad {
+		all = append(all[:3], all[4:]...) // aquí Y es la letra
 	}
 	return own, all
 }

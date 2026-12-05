@@ -124,6 +124,22 @@ func (a *App) noLyrics() bool {
 	return strings.HasPrefix(s.Path, a.podDir())
 }
 
+// lyricsButton dice si Y abre y cierra la letra en vez de pausar: en Now
+// Playing, con algo que pueda tenerla (no un podcast ni una radio que no dice
+// qué canción es), porque ahí A ya pausa.
+func (a *App) lyricsButton() bool {
+	return a.screen == NowPlaying && a.playingSong.Path != "" && !a.noLyrics()
+}
+
+// toggleLyrics abre o cierra la vista de letras.
+func (a *App) toggleLyrics() {
+	if a.lyricsOn {
+		a.lyricsOn = false
+		return
+	}
+	a.openLyrics()
+}
+
 // openLyrics abre la vista de letras.
 func (a *App) openLyrics() {
 	a.lyricsOn = true

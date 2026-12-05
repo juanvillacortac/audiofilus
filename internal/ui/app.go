@@ -905,6 +905,8 @@ func (a *App) updateMain() {
 	}
 	// Los que valen en todas las pantallas.
 	switch {
+	case a.lyricsButton() && in.Pressed(ActLyrics):
+		a.toggleLyrics() // en Now Playing, Y es la letra: A ya pausa
 	case in.Pressed(ActPause):
 		a.send("toggle")
 	case a.screen == LibraryScreen && a.libTab == tabSearch && !a.tabFocus && a.yt.bin != "" && in.Pressed(ActPrev):
