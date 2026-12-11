@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -125,7 +126,8 @@ type ytState struct {
 	query   string // lo último que se buscó allí
 	pending bool   // esperando la respuesta de esa búsqueda
 	tracks  []ytm.Track
-	albums  []ytm.Album // los álbumes de esa búsqueda (van arriba)
+	albums  []ytm.Album    // los álbumes de esa búsqueda (van arriba)
+	lists   []ytm.Playlist // las listas públicas (debajo de los álbumes)
 	results chan ytSearchDone
 	album   chan ytAlbumDone // las canciones de un álbum abierto
 	// play es el álbum que se escucha sin guardar: suena play[next-1] (o
@@ -140,6 +142,7 @@ type ytState struct {
 	jobs     []*ytJob           // los trabajos, el último al final
 	cancel   context.CancelFunc // para la escucha en curso
 	bgScan   *Scan              // la biblioteca, poniéndose al día tras descargar
+	rescan   bool               // algo terminó durante bgScan: otra al acabar
 	sel      int                // la fila elegida en Descargas
 	scr      scroller           // su desplazamiento con el dedo
 	// Para "ya la tienes": los youtube_id de .library.json y las canciones por
@@ -153,11 +156,13 @@ type ytSearchDone struct {
 	query  string
 	tracks []ytm.Track
 	albums []ytm.Album
+	lists  []ytm.Playlist
 	err    error
 }
 
 type ytAlbumDone struct {
 	al     ytm.Album
+	list   bool // es una lista pública, no un álbum (al lleva su id, título y autor)
 	tracks []ytm.Track
 	err    error
 }
@@ -168,7 +173,9 @@ func (a *App) initYT() {
 	a.yt.album = make(chan ytAlbumDone, 4)
 	a.yt.added = make(chan string, 4)
 	a.yt.events = make(chan ytEvent, 256)
-	a.yt.queue = make(chan *ytJob, 128)
+	// Con sitio para una lista entera (ytm.PlaylistTracks trae hasta mil):
+	// si se llenara, ponerlas en la cola trabaría la interfaz.
+	a.yt.queue = make(chan *ytJob, 2048)
 	a.yt.ids = map[string]bool{}
 	if a.offline {
 		return
@@ -255,25 +262,34 @@ func (a *App) ytSearch(q string) {
 	if a.yt.bin == "" || q == "" || q == a.yt.query {
 		return
 	}
-	a.yt.query, a.yt.tracks, a.yt.albums, a.yt.pending = q, nil, nil, true
+	a.yt.query, a.yt.tracks, a.yt.albums, a.yt.lists, a.yt.pending = q, nil, nil, nil, true
 	a.loadHaveIDs()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		// Las canciones y los álbumes a la vez; sin álbumes (falló esa
-		// petición) quedan las canciones.
+		// Las canciones, los álbumes y las listas a la vez; si falla la de
+		// álbumes o la de listas, quedan las canciones.
 		var albums []ytm.Album
-		done := make(chan struct{})
+		var lists []ytm.Playlist
+		var wg sync.WaitGroup
+		wg.Add(2)
 		go func() {
-			defer close(done)
+			defer wg.Done()
 			var err error
 			if albums, err = ytm.SearchAlbums(ctx, q); err != nil {
 				log.Printf("youtube music album search: %v", err)
 			}
 		}()
+		go func() {
+			defer wg.Done()
+			var err error
+			if lists, err = ytm.SearchPlaylists(ctx, q); err != nil {
+				log.Printf("youtube music playlist search: %v", err)
+			}
+		}()
 		res, err := ytm.Search(ctx, q)
-		<-done
-		a.yt.results <- ytSearchDone{q, res, albums, err}
+		wg.Wait()
+		a.yt.results <- ytSearchDone{q, res, albums, lists, err}
 		ebiten.ScheduleFrame() // la interfaz puede estar esperando eventos
 	}()
 }
@@ -293,7 +309,7 @@ func (a *App) updateYT() {
 				log.Printf("youtube music search: %v", r.err)
 				continue
 			}
-			a.yt.tracks, a.yt.albums = r.tracks, r.albums
+			a.yt.tracks, a.yt.albums, a.yt.lists = r.tracks, r.albums, r.lists
 			a.search.lastQuery = "" // vuelve a juntar los resultados
 			a.updateSearchResults()
 		case e := <-a.yt.events:
@@ -355,9 +371,18 @@ func (a *App) ytEvent(e ytEvent) {
 		a.yt.ids[j.track.ID] = true
 	}
 	a.flash(T("ytm_saved", j.track.Title))
-	if a.yt.bgScan == nil {
-		a.yt.bgScan = StartScan(a.paths, a.cfg.MusicDirs)
+	a.ytRescan()
+}
+
+// ytRescan pone al día la biblioteca tras una descarga. Si ya se estaba
+// leyendo, se vuelve a leer al acabar: esa lectura pudo empezar antes de
+// que esta canción (o su lista) estuviera en la tarjeta.
+func (a *App) ytRescan() {
+	if a.yt.bgScan != nil {
+		a.yt.rescan = true
+		return
 	}
+	a.yt.bgScan = StartScan(a.paths, a.cfg.MusicDirs)
 }
 
 // ytScanDone recoge la biblioteca puesta al día tras una descarga.
@@ -370,6 +395,10 @@ func (a *App) ytScanDone() {
 		if err == nil && lib != nil && len(lib.Songs) > 0 {
 			a.setLocal(lib)
 			a.search.lastQuery = ""
+		}
+		if a.yt.rescan {
+			a.yt.rescan = false
+			a.ytRescan()
 		}
 	}
 }
@@ -762,6 +791,14 @@ func (a *App) ytResults(q string) []searchResult {
 		}
 		out = append(out, searchResult{kind: resYT, main: al.Title, sub: sub, ytAl: &al})
 	}
+	// Luego las listas públicas (dos: suelen casar peor que los álbumes).
+	for _, pl := range a.yt.lists[:min(2, len(a.yt.lists))] {
+		sub := T("ytm_playlist")
+		if pl.Author != "" {
+			sub += " · " + pl.Author
+		}
+		out = append(out, searchResult{kind: resYT, main: pl.Title, sub: sub, ytPl: &pl})
+	}
 	for _, t := range a.yt.tracks {
 		_, own := a.ownSong(t)
 		have := a.yt.ids[t.ID] || own
@@ -856,13 +893,28 @@ func (a *App) ytOpenAlbum(al ytm.Album) {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		tracks, err := ytm.AlbumTracks(ctx, al)
-		a.yt.album <- ytAlbumDone{al, tracks, err}
+		a.yt.album <- ytAlbumDone{al: al, tracks: tracks, err: err}
 		ebiten.ScheduleFrame()
 	}()
 }
 
-// ytAlbumMenu es el menú de un álbum de YouTube Music: escucharlo entero,
-// descargarlo entero y, debajo, cada canción con su menú de siempre.
+// ytOpenPlaylist pide las canciones de una lista pública; su menú es el de
+// un álbum (ytAlbumMenu).
+func (a *App) ytOpenPlaylist(pl ytm.Playlist) {
+	a.flash(T("srv_loading", pl.Title))
+	go func() {
+		// Una lista larga son varias páginas.
+		ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+		defer cancel()
+		tracks, err := ytm.PlaylistTracks(ctx, pl)
+		a.yt.album <- ytAlbumDone{al: ytm.Album{ID: pl.ID, Title: pl.Title, Artist: pl.Author}, list: true, tracks: tracks, err: err}
+		ebiten.ScheduleFrame()
+	}()
+}
+
+// ytAlbumMenu es el menú de un álbum de YouTube Music (o de una lista):
+// escucharlo entero, descargarlo entero y, debajo, cada canción con su menú
+// de siempre.
 func (a *App) ytAlbumMenu(r ytAlbumDone) {
 	if r.err != nil || len(r.tracks) == 0 {
 		if r.err != nil {
@@ -882,12 +934,23 @@ func (a *App) ytAlbumMenu(r ytAlbumDone) {
 	}
 	m := &menu{title: al.Title, subtitle: sub, cols: 2, items: []menuItem{
 		{label: T("ytm_listen"), icon: "play", do: func() { a.ytPlayAlbum(tracks) }},
-		{label: T("ytm_download_all"), icon: "download", do: func() { a.ytDownloadAll(tracks) }},
+		{label: T("ytm_download_all"), icon: "download", do: func() {
+			if r.list {
+				a.ytDownloadPlaylist(al.ID, al.Title, tracks)
+			} else {
+				a.ytDownloadAll(tracks, false, nil)
+			}
+		}},
 	}}
 	for i, t := range tracks {
 		_, own := a.ownSong(t)
 		have := a.yt.ids[t.ID] || own
-		m.items = append(m.items, menuItem{label: fmt.Sprintf("%d. %s", i+1, t.Title), icon: "note", note: t.Duration,
+		note := t.Duration
+		if r.list && t.Artist() != "" {
+			// En una lista cada una es de quien sea: su artista, abajo.
+			note = strings.TrimSuffix(t.Artist()+" · "+t.Duration, " · ")
+		}
+		m.items = append(m.items, menuItem{label: fmt.Sprintf("%d. %s", i+1, t.Title), icon: "note", note: note,
 			do: func() { a.ytMenu(searchResult{kind: resYT, main: t.Title, yt: t, have: have}) }})
 	}
 	a.menu = m
@@ -928,7 +991,10 @@ func (a *App) ytAlbumNext() {
 
 // ytDownloadAll pone en la cola de descargas las canciones de un álbum que
 // no estén ya, con la misma pregunta del formato que una sola (ytDownload).
-func (a *App) ytDownloadAll(tracks []ytm.Track) {
+// Con anyCopy (una lista), cualquier copia que ya tengas cuenta; si no (un
+// álbum), solo la de ese álbum. changed, si no es nil, se llama al ponerlas
+// en la cola (o si no faltaba ninguna) y al terminar cada descarga.
+func (a *App) ytDownloadAll(tracks []ytm.Track, anyCopy bool, changed func()) {
 	if len(a.cfg.MusicDirs) == 0 {
 		return
 	}
@@ -937,7 +1003,7 @@ func (a *App) ytDownloadAll(tracks []ytm.Track) {
 		// Ya la tienes si está en este mismo álbum: la de un recopilatorio
 		// no cuenta, que al álbum le faltaría.
 		s, own := a.ownSong(t)
-		own = own && strings.EqualFold(s.Album, t.Album)
+		own = own && (anyCopy || strings.EqualFold(s.Album, t.Album))
 		queued := false
 		for _, j := range a.yt.jobs {
 			if !j.listen && j.track.ID == t.ID && (j.active() || j.state == jobDone) {
@@ -949,14 +1015,23 @@ func (a *App) ytDownloadAll(tracks []ytm.Track) {
 		}
 	}
 	if len(todo) == 0 {
+		if changed != nil {
+			changed()
+		}
 		a.openDownloads()
 		return
 	}
 	queue := func(mp3 bool) {
 		for _, t := range todo {
 			j := &ytJob{track: t, state: jobWaiting, mp3: mp3}
+			if changed != nil {
+				j.after = func(string) { changed() }
+			}
 			a.addJob(j)
 			a.yt.queue <- j
+		}
+		if changed != nil {
+			changed()
 		}
 		a.flash(T("srv_queued", N("n_songs", len(todo))))
 	}

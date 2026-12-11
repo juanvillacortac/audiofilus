@@ -55,3 +55,30 @@ func TestAlbumLive(t *testing.T) {
 		t.Errorf("first track: %+v", tr)
 	}
 }
+
+// TestPlaylistLive busca una lista pública y trae todas sus canciones,
+// pasando de la primera página de cien (con red, como TestSearchLive).
+func TestPlaylistLive(t *testing.T) {
+	if os.Getenv("AUDIOFILUS_NET_TESTS") == "" {
+		t.Skip("set AUDIOFILUS_NET_TESTS=1")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	pls, err := SearchPlaylists(ctx, "500 greatest songs of all time")
+	if err != nil || len(pls) == 0 {
+		t.Fatalf("search playlists: %v (%d results)", err, len(pls))
+	}
+	pl := pls[0]
+	t.Logf("%s | %s | %s", pl.ID, pl.Title, pl.Author)
+	tracks, err := PlaylistTracks(ctx, pl)
+	if err != nil {
+		t.Fatalf("playlist tracks: %v", err)
+	}
+	t.Logf("%d tracks; first: %+v", len(tracks), tracks[0])
+	if len(tracks) <= 100 {
+		t.Errorf("got %d tracks: the second page was not fetched", len(tracks))
+	}
+	if tracks[0].Artist() == "" || tracks[0].Duration == "" {
+		t.Errorf("incomplete first track: %+v", tracks[0])
+	}
+}

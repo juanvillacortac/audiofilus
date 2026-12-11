@@ -29,30 +29,50 @@ import (
 func (a *App) playlistsDir() string { return filepath.Join(a.paths.Data, "playlists") }
 
 // savePlaylist escribe la lista en su archivo.
-func (a *App) savePlaylist(pl *Playlist) error {
-	if err := os.MkdirAll(filepath.Dir(pl.Path), 0o755); err != nil {
+func (a *App) savePlaylist(pl *Playlist) error { return writeM3U(pl.Path, pl.Songs, "") }
+
+// writeM3U escribe una lista .m3u8 en path; extra, si no está vacío, es una
+// línea de comentario que va tras la cabecera (la marca de las listas de
+// YouTube Music, ytplaylist.go).
+func writeM3U(path string, songs []Song, extra string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	dir := filepath.Dir(pl.Path)
+	dir := filepath.Dir(path)
 	var b strings.Builder
 	b.WriteString("#EXTM3U\n")
-	for _, s := range pl.Songs {
+	if extra != "" {
+		b.WriteString(extra + "\n")
+	}
+	for _, s := range songs {
 		p := s.Path
 		if rel, err := filepath.Rel(dir, p); err == nil && !strings.HasPrefix(rel, "..") {
 			p = filepath.ToSlash(rel)
 		}
 		fmt.Fprintf(&b, "#EXTINF:-1,%s - %s\n%s\n", s.Artist, s.Title, p)
 	}
-	tmp := pl.Path + ".tmp"
+	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, []byte(b.String()), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, pl.Path)
+	return os.Rename(tmp, path)
 }
 
 // playlistFile es un nombre de archivo para una lista, sin caracteres que no
 // valgan en exFAT, y que no exista ya en dir.
 func playlistFile(dir, name, ext string) string {
+	clean := playlistName(name)
+	p := filepath.Join(dir, clean+ext)
+	for i := 2; ; i++ {
+		if _, err := os.Stat(p); os.IsNotExist(err) {
+			return p
+		}
+		p = filepath.Join(dir, fmt.Sprintf("%s %d%s", clean, i, ext))
+	}
+}
+
+// playlistName es name sin caracteres que no valgan en exFAT.
+func playlistName(name string) string {
 	clean := strings.Map(func(r rune) rune {
 		if strings.ContainsRune(`/\:*?"<>|`, r) || r < 32 {
 			return '_'
@@ -62,13 +82,7 @@ func playlistFile(dir, name, ext string) string {
 	if clean == "" {
 		clean = "Lista"
 	}
-	p := filepath.Join(dir, clean+ext)
-	for i := 2; ; i++ {
-		if _, err := os.Stat(p); os.IsNotExist(err) {
-			return p
-		}
-		p = filepath.Join(dir, fmt.Sprintf("%s %d%s", clean, i, ext))
-	}
+	return clean
 }
 
 // createPlaylist crea una lista con esas canciones y la guarda.

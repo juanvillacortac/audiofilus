@@ -46,8 +46,9 @@ type searchResult struct {
 	al   *Album
 	song Song
 	yt   ytm.Track
-	ytAl *ytm.Album // un álbum de YouTube Music (si no, yt es una canción)
-	have bool       // de YouTube Music, y probablemente ya está en la biblioteca
+	ytAl *ytm.Album    // un álbum de YouTube Music (si no, yt es una canción)
+	ytPl *ytm.Playlist // una lista pública de YouTube Music
+	have bool          // de YouTube Music, y probablemente ya está en la biblioteca
 	mod  modsrc.Item
 }
 
@@ -308,6 +309,10 @@ func (a *App) openResult(r searchResult) {
 		a.ytOpenAlbum(*r.ytAl)
 		return
 	}
+	if r.kind == resYT && r.ytPl != nil {
+		a.ytOpenPlaylist(*r.ytPl)
+		return
+	}
 	switch r.kind {
 	case resYT:
 		a.ytMenu(r)
@@ -331,6 +336,10 @@ func (a *App) openResult(r searchResult) {
 func (a *App) resultMenu(r searchResult) {
 	if r.kind == resYT && r.ytAl != nil {
 		a.ytOpenAlbum(*r.ytAl)
+		return
+	}
+	if r.kind == resYT && r.ytPl != nil {
+		a.ytOpenPlaylist(*r.ytPl)
 		return
 	}
 	switch r.kind {
@@ -471,6 +480,9 @@ func (a *App) drawSearch(dst *ebiten.Image, x, top, w, bottom int) {
 		icon := icons[r.kind]
 		if r.ytAl != nil {
 			icon = "disc"
+		}
+		if r.ytPl != nil {
+			icon = "list"
 		}
 		drawIcon(dst, icon, x-1, ry-1, ic)
 		mainW := w * 58 / 100

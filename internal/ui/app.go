@@ -1988,6 +1988,7 @@ func (a *App) writeShots() error {
 		{ID: "d", Title: "Hats off to the Bull", Artists: []string{"Chevelle"}, Album: "Hats off to the Bull", Duration: "3:42"},
 	}
 	a.yt.albums = []ytm.Album{{ID: "MPREb_a", Title: "Wonder What's Next", Artist: "Chevelle", Year: "2002"}}
+	a.yt.lists = []ytm.Playlist{{ID: "VLPL_a", Title: "Chevelle: lo mejor", Author: "rockfan"}}
 	a.search.query, a.search.typing, a.search.lastQuery, a.search.sel = []rune("Chevelle"), false, "", 2
 	a.updateSearchResults()
 	tr := a.yt.tracks

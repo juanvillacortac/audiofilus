@@ -43,6 +43,12 @@ const (
 	songsFilter = "EgWKAQIIAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"
 	// albumsFilter es el filtro "Álbumes".
 	albumsFilter = "EgWKAQIYAWoMEA4QChADEAQQCRAF"
+	// playlistsFilter es el filtro "Playlists de la comunidad": las públicas
+	// que hizo la gente, no las que arma YouTube.
+	playlistsFilter = "EgeKAQQoAEABagwQDhAKEAMQBBAJEAU%3D"
+	// maxPlaylistPages es cuántas páginas de 100 canciones se piden de una
+	// lista: las de miles de canciones se quedan en las primeras mil.
+	maxPlaylistPages = 10
 )
 
 var (
@@ -171,6 +177,132 @@ func AlbumTracks(ctx context.Context, al Album) ([]Track, error) {
 		out[i].Track, out[i].TrackTotal, out[i].Year = i+1, len(out), al.Year
 	}
 	return out, nil
+}
+
+// Playlist es una lista pública de YouTube Music.
+type Playlist struct {
+	ID     string `json:"id"` // el browseId ("VLPL...")
+	Title  string `json:"title"`
+	Author string `json:"author"`
+	Thumb  string `json:"thumb"`
+}
+
+// SearchPlaylists busca listas públicas que casen con query, como el filtro
+// "Playlists de la comunidad" de la web.
+func SearchPlaylists(ctx context.Context, query string) ([]Playlist, error) {
+	doc, err := call(ctx, searchURL, map[string]any{"query": query, "params": playlistsFilter})
+	if err != nil {
+		return nil, err
+	}
+	var out []Playlist
+	walk(doc, func(r map[string]any) {
+		if pl, ok := parsePlaylist(r); ok {
+			out = append(out, pl)
+		}
+	})
+	return out, nil
+}
+
+// parsePlaylist lee una lista de la búsqueda: la primera columna es el
+// título y la segunda "Autor • 85 visualizaciones", con el autor enlazado.
+func parsePlaylist(r map[string]any) (Playlist, bool) {
+	var pl Playlist
+	pl.ID = str(get(r, "navigationEndpoint", "browseEndpoint", "browseId"))
+	cols, _ := r["flexColumns"].([]any)
+	if !strings.HasPrefix(pl.ID, "VL") || len(cols) < 2 {
+		return pl, false
+	}
+	pl.Title = runsText(get(cols[0], "musicResponsiveListItemFlexColumnRenderer", "text", "runs"))
+	if runs, _ := get(cols[1], "musicResponsiveListItemFlexColumnRenderer", "text", "runs").([]any); len(runs) > 0 {
+		pl.Author = strings.TrimSpace(str(get(runs[0], "text")))
+	}
+	pl.Thumb = lastThumb(get(r, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails"))
+	return pl, pl.Title != ""
+}
+
+// PlaylistTracks son las canciones de una lista, en su orden. Vienen de
+// cien en cien: se piden las páginas que siguen hasta maxPlaylistPages. Las
+// que YouTube ya no deja escuchar (borradas, bloqueadas) no vienen.
+func PlaylistTracks(ctx context.Context, pl Playlist) ([]Track, error) {
+	doc, err := call(ctx, browseURL, map[string]any{"browseId": pl.ID})
+	if err != nil {
+		return nil, err
+	}
+	var out []Track
+	for page := 1; ; page++ {
+		walk(doc, func(r map[string]any) {
+			if t, ok := parsePlaylistRow(r); ok {
+				out = append(out, t)
+			}
+		})
+		token := continuation(doc)
+		if token == "" || page >= maxPlaylistPages {
+			break
+		}
+		if doc, err = call(ctx, browseURL, map[string]any{"continuation": token}); err != nil {
+			if len(out) > 0 {
+				break // con lo que ya llegó
+			}
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// continuation es el token de la página siguiente de una lista ("" si era
+// la última).
+func continuation(doc any) string {
+	token := ""
+	walkKey(doc, "continuationItemRenderer", func(r map[string]any) {
+		if t := str(get(r, "continuationEndpoint", "continuationCommand", "token")); t != "" && token == "" {
+			token = t
+		}
+	})
+	return token
+}
+
+// parsePlaylistRow lee una canción de una lista: el título, luego el artista
+// (o el canal, si es un vídeo que subió alguien) y el álbum si lo tiene, cada
+// uno en su columna, y la duración aparte.
+func parsePlaylistRow(r map[string]any) (Track, bool) {
+	t := Track{ID: str(get(r, "playlistItemData", "videoId"))}
+	cols, _ := r["flexColumns"].([]any)
+	if t.ID == "" || len(cols) == 0 {
+		return t, false
+	}
+	t.Title = runsText(get(cols[0], "musicResponsiveListItemFlexColumnRenderer", "text", "runs"))
+	channel := ""
+	for _, col := range cols[1:] {
+		runs, _ := get(col, "musicResponsiveListItemFlexColumnRenderer", "text", "runs").([]any)
+		for _, run := range runs {
+			text := strings.TrimSpace(str(get(run, "text")))
+			switch str(get(run, "navigationEndpoint", "browseEndpoint", "browseEndpointContextSupportedConfigs", "browseEndpointContextMusicConfig", "pageType")) {
+			case "MUSIC_PAGE_TYPE_ARTIST":
+				t.Artists = append(t.Artists, text)
+			case "MUSIC_PAGE_TYPE_ALBUM":
+				t.Album = text
+			case "MUSIC_PAGE_TYPE_USER_CHANNEL":
+				if channel == "" {
+					channel = text
+				}
+			}
+		}
+	}
+	if len(t.Artists) == 0 && channel != "" {
+		t.Artists = []string{channel}
+	}
+	if fixed, ok := r["fixedColumns"].([]any); ok && len(fixed) > 0 {
+		if d := runsText(get(fixed[0], "musicResponsiveListItemFixedColumnRenderer", "text", "runs")); durationRe.MatchString(d) {
+			t.Duration = d
+		}
+	}
+	t.Thumb = lastThumb(get(r, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails"))
+	if strings.HasPrefix(t.Thumb, "https://i.ytimg.com/vi/") {
+		// La de un vídeo viene en 4:3 con franjas negras, que al recortarla
+		// cuadrada quedarían en la portada: la 16:9 no las tiene.
+		t.Thumb = "https://i.ytimg.com/vi/" + t.ID + "/mqdefault.jpg"
+	}
+	return t, t.Title != ""
 }
 
 // call hace una petición a la API interna de la web (search o browse) con
