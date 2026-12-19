@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"golang.org/x/image/vector"
 )
 
 // iconArt son los iconos, dibujados a mano ('#' encendido). Casi todos son de
@@ -608,28 +609,45 @@ var iconArt = map[string]string{
 
 var icons = map[string]*ebiten.Image{}
 
+// icon rasteriza el contorno del arte de la rejilla como geometría vectorial
+// con 4x de sobremuestreo. La silueta y el tamaño lógico no cambian: solo se
+// suaviza el borde exterior, evitando el aspecto de bitmap escalado.
 func icon(name string) *ebiten.Image {
 	if img, ok := icons[name]; ok {
 		return img
 	}
 	rows := strings.Split(strings.TrimSpace(iconArt[name]), "\n")
-	img := image.NewRGBA(image.Rect(0, 0, len(strings.TrimSpace(rows[0])), len(rows)))
+	w, h := len(strings.TrimSpace(rows[0])), len(rows)
+	const sample = 4
+	ras := vector.NewRasterizer(w*sample, h*sample)
 	for y, row := range rows {
 		for x, c := range strings.TrimSpace(row) {
-			if c == '#' {
-				img.Set(x, y, color.White)
+			if c != '#' {
+				continue
 			}
+			x0, y0 := float32(x*sample), float32(y*sample)
+			x1, y1 := x0+sample, y0+sample
+			ras.MoveTo(x0, y0)
+			ras.LineTo(x1, y0)
+			ras.LineTo(x1, y1)
+			ras.LineTo(x0, y1)
+			ras.ClosePath()
 		}
 	}
-	e := ebiten.NewImageFromImage(img)
+	mask := image.NewAlpha(image.Rect(0, 0, w*sample, h*sample))
+	ras.Draw(mask, mask.Bounds(), image.Opaque, image.Point{})
+	e := ebiten.NewImageFromImage(mask)
 	icons[name] = e
 	return e
 }
 
-// drawIcon dibuja un icono en (x, y) con el color c.
+// drawIcon conserva la caja original de cada icono y reduce el contorno
+// vectorial sobremuestreado con filtrado lineal.
 func drawIcon(dst *ebiten.Image, name string, x, y int, c color.Color) {
 	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Scale(0.25, 0.25)
 	op.GeoM.Translate(float64(x), float64(y))
+	op.Filter = ebiten.FilterLinear
 	op.ColorScale.ScaleWithColor(c)
 	dst.DrawImage(icon(name), op)
 }

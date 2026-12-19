@@ -240,9 +240,10 @@ type metricsFace struct {
 
 func (f metricsFace) Metrics() font.Metrics { return f.m }
 
-// crispFace deja cada píxel de cada letra encendido o apagado: el rasterizador
-// suaviza los bordes aunque la rejilla caiga justa, y a 240 px de alto eso se
-// ve borroso. Es la misma idea que en Trancazo.
+// crispFace conserva la rejilla y las métricas de las fuentes originales,
+// pero mantiene la cobertura subpíxel del contorno vectorial. Así Jersey 10,
+// Tiny5 y sus fuentes de respaldo conservan su personalidad sin escalones
+// irregulares al componerlas en pantallas de distinta densidad.
 type crispFace struct{ font.Face }
 
 func (c crispFace) Glyph(dot fixed.Point26_6, r rune) (image.Rectangle, image.Image, image.Point, fixed.Int26_6, bool) {
@@ -254,9 +255,8 @@ func (c crispFace) Glyph(dot fixed.Point26_6, r rune) (image.Rectangle, image.Im
 	out := image.NewAlpha(image.Rect(0, 0, dr.Dx(), dr.Dy()))
 	for y := range dr.Dy() {
 		for x := range dr.Dx() {
-			if _, _, _, a := mask.At(mp.X+x, mp.Y+y).RGBA(); a >= 0x8000 {
-				out.Pix[y*out.Stride+x] = 0xff
-			}
+			_, _, _, a := mask.At(mp.X+x, mp.Y+y).RGBA()
+			out.Pix[y*out.Stride+x] = uint8(a >> 8)
 		}
 	}
 	return dr, out, image.Point{}, adv, true
