@@ -38,11 +38,12 @@ const (
 	Duel    // Duelo, batallas por turnos al ritmo (duel.go)
 	Runner  // Carrera, un corredor al ritmo (runner.go)
 	Modules // los módulos de la red: The Mod Archive, Modland... (modules.go)
+	YTMusic // lo que enseña YouTube Music sin buscar (ytexplore.go; solo con yt-dlp)
 	screenCount
 )
 
 func (s Screen) String() string {
-	return [...]string{"reproduciendo", "biblioteca", "cola", "bloques", "ritmo", "visualizador", "descargas", "radio", "podcasts", "ajustes", "juegos", "cripta", "tracker", "adivina", "serpiente", "naves", "duelo", "carrera", "modulos"}[s]
+	return [...]string{"reproduciendo", "biblioteca", "cola", "bloques", "ritmo", "visualizador", "descargas", "radio", "podcasts", "ajustes", "juegos", "cripta", "tracker", "adivina", "serpiente", "naves", "duelo", "carrera", "modulos", "youtube"}[s]
 }
 
 const (

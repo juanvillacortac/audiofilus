@@ -31,6 +31,7 @@ var dockEntries = []dockEntry{
 	{screen: NowPlaying, icon: "disc", label: "scr_now"},
 	{screen: LibraryScreen, icon: "folder", label: "scr_library"},
 	{screen: LibraryScreen, search: true, icon: "search", label: "tab_search", id: "search"},
+	{screen: YTMusic, icon: "ytm", label: "scr_ytm", id: "ytmusic"},
 	{screen: Radio, icon: "radio", label: "scr_radio", id: "radio"},
 	{screen: Podcasts, icon: "mic", label: "scr_podcasts", id: "podcasts"},
 	{screen: Modules, icon: "tracker", label: "scr_modules", id: "modules"},
@@ -64,7 +65,7 @@ func dockIndex(s Screen) int {
 func (a *App) docks() []dockEntry {
 	var out []dockEntry
 	for _, e := range dockEntries {
-		if e.screen == Downloads && a.yt.bin == "" && len(a.remotes) == 0 || a.screenHidden(e.id) {
+		if e.screen == Downloads && a.yt.bin == "" && len(a.remotes) == 0 || e.screen == YTMusic && a.yt.bin == "" || a.screenHidden(e.id) {
 			continue
 		}
 		out = append(out, e)

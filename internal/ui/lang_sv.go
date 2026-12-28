@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "Blanda",
 		"set_sleep":           "Stäng av efter",
 		"set_sleep_mode":      "Viloläge",
-		"set_sounds":          "Musikljud",
+		"set_sounds":          "Kontrollpip",
 		"set_swap":            "Byt A/B och X/Y",
 		"set_theme_color":     "Färg",
 		"set_ui_sounds":       "Gränssnittsljud",

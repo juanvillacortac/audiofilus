@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "शफ़ल",
 		"set_sleep":           "इतने बाद बंद",
 		"set_sleep_mode":      "स्लीप मोड",
-		"set_sounds":          "संगीत की आवाज़ें",
+		"set_sounds":          "कंट्रोल की बीप",
 		"set_swap":            "A/B और X/Y बदलें",
 		"set_theme_color":     "रंग",
 		"set_ui_sounds":       "इंटरफ़ेस की आवाज़ें",

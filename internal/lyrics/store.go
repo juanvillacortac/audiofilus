@@ -19,6 +19,9 @@ type Store struct {
 	mu      sync.Mutex
 	loaded  bool
 	choices map[string]Choice
+	// held: mientras dura un lote (Hold), Update no escribe choices.json
+	// en cada canción, solo marca dirty; lo escribe Flush.
+	held, dirty bool
 }
 
 // Choice es lo guardado de una canción.
@@ -39,6 +42,14 @@ type Choice struct {
 // missRetry es cada cuánto se vuelve a buscar en internet una letra que no
 // estaba.
 const missRetry = 7 * 24 * time.Hour
+
+// Settled dice si path ya no hace falta buscarla en internet: tiene una
+// letra elegida (a mano o sola, también "ninguna") o se buscó hace poco sin
+// encontrarla.
+func (s *Store) Settled(path string) bool {
+	c := s.Choice(path)
+	return c.Source != "" || !c.Missed.IsZero() && time.Since(c.Missed) < missRetry
+}
 
 // NewStore usa la carpeta dir (data/lyrics).
 func NewStore(dir string) *Store { return &Store{dir: dir} }
@@ -76,6 +87,39 @@ func (s *Store) Update(path string, f func(*Choice)) error {
 	} else {
 		s.choices[path] = c
 	}
+	if s.held {
+		s.dirty = true
+		return nil
+	}
+	return s.writeLocked()
+}
+
+// Hold junta los cambios de Update hasta Flush: un lote de miles de
+// canciones reescribiría choices.json entero en cada una (cientos de MB en
+// la tarjeta).
+func (s *Store) Hold() {
+	s.mu.Lock()
+	s.held = true
+	s.mu.Unlock()
+}
+
+// Flush escribe lo juntado desde Hold (si cambió algo). Con done, deja de
+// juntar.
+func (s *Store) Flush(done bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if done {
+		s.held = false
+	}
+	if !s.dirty {
+		return nil
+	}
+	s.dirty = false
+	return s.writeLocked()
+}
+
+// writeLocked escribe choices.json (con s.mu tomado).
+func (s *Store) writeLocked() error {
 	b, err := json.MarshalIndent(s.choices, "", "  ")
 	if err != nil {
 		return err

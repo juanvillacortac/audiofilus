@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "عشوائي",
 		"set_sleep":           "إيقاف بعد",
 		"set_sleep_mode":      "وضع السكون",
-		"set_sounds":          "أصوات الموسيقى",
+		"set_sounds":          "صفير أزرار التشغيل",
 		"set_swap":            "تبديل A/B و X/Y",
 		"set_theme_color":     "اللون",
 		"set_ui_sounds":       "أصوات الواجهة",

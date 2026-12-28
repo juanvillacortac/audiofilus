@@ -85,6 +85,8 @@ func (a *App) guideRows() (own, all []hint) {
 		own = []hint{{"^v", "g_dock_move"}, {"A", "pd_g_a"}, {"START", "pd_g_menu"}, {"<>", "g_page"}, {"B", "h_back"}}
 	case a.screen == Radio:
 		own = []hint{{"^v", "g_dock_move"}, {"A", "ytm_listen"}, {"START", "rd_g_menu"}, {"X", "rd_g_x"}, {"<", "g_tabs"}}
+	case a.screen == YTMusic:
+		own = []hint{{"^v", "g_dock_move"}, {"A", "g_open"}, {"START", "rd_country_item"}, {"X", "yx_g_x"}, {"<", "g_tabs"}}
 	case a.screen == Downloads:
 		own = []hint{{"^v", "g_dock_move"}, {"A", "g_dl_open"}, {"B", "h_back"}}
 	case a.screen == Settings:

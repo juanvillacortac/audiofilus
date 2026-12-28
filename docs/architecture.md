@@ -42,7 +42,7 @@ If SDL is missing or doesn't recognize the controller, the standard Linux codes 
 ```
 file ────► decode.Source ─► resample.Reader ─► Engine.Read ─────────────────────────► oto.Player ─► PulseAudio/PipeWire
            (stereo float32,   (to 48 kHz,         [speed: WSOLA] → ReplayGain → crossfade mix →
-            its own rate)      linear)            EQ → crossfeed → limiter → bytes; advances the queue)
+            its own rate)      linear)            EQ → vocals → crossfeed → limiter → bytes; advances the queue)
 ```
 
 - **`decode`** picks the decoder from the first bytes of the file (not from the extension) and always outputs interleaved stereo float32 at the file's sample rate. Mono is duplicated; more than two channels are reduced to the two front ones.

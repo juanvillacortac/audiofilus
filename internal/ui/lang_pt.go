@@ -481,7 +481,7 @@ func init() {
 		"set_shuffle":       "Aleatório",
 		"set_sleep":         "Apagar após",
 		"set_sleep_mode":    "Modo sleep",
-		"set_sounds":        "Sons da música",
+		"set_sounds":        "Bipes dos controles",
 		"set_swap":          "Trocar A/B e X/Y",
 		"set_ui_sounds":     "Sons da interface",
 		"set_volume":        "Volume",

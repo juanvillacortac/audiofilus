@@ -43,6 +43,8 @@ type DSP struct {
 	// Crossfeed mezcla algo de cada canal en el otro para los audífonos
 	// (crossfeed.go): "" apagado, "light", "medium" o "strong".
 	Crossfeed string `json:"crossfeed,omitempty"`
+	// Vocals quita la voz del centro (vocals.go): "" no, "light" o "full".
+	Vocals string `json:"vocals,omitempty"`
 }
 
 // PEQBand es una banda del ecualizador paramétrico.
@@ -126,6 +128,9 @@ func (d DSP) Normalize() DSP {
 	d.Preamp = math.Max(-12, math.Min(12, d.Preamp))
 	if _, ok := crossfeedLevels[d.Crossfeed]; !ok {
 		d.Crossfeed = ""
+	}
+	if _, ok := vocalLevels[d.Vocals]; !ok {
+		d.Vocals = ""
 	}
 	if len(d.EQ) != len(EQBands) {
 		d.EQ = nil

@@ -76,6 +76,8 @@ const (
 	setTapeDust
 	setTapeReflect
 	setGestures
+	setVocals
+	setLyrBatch
 	setCount
 )
 
@@ -143,12 +145,14 @@ var settingSections = []settingSection{
 		{setRate, "headphones", tileChoice},
 		{setResampler, "headphones", tileChoice},
 		{setCrossfeed, "headphones", tileChoice},
+		{setVocals, "mic", tileChoice},
 		{setVGMAccurate, "tracker", tileToggle},
 	}},
 	{"sec_online", []settingTile{
 		{setScrobble, "user", tileAction},
 		{setLyricsWeb, "lyrics", tileToggle},
 		{setLyricsKaraoke, "lyrics", tileToggle},
+		{setLyrBatch, "lyrics", tileAction},
 		{setDLNAServer, "server", tileToggle},
 		{setDLNARenderer, "speaker", tileToggle},
 		{setMPD, "server", tileAction},
@@ -216,7 +220,9 @@ type tileRect struct {
 // "Segundo plano" ni "Al cerrar, seguir"). Una sección sin baldosas no sale.
 func (a *App) sections() []settingSection {
 	hide := map[int]bool{setSleep: !a.canSleep(), setSleepMode: !a.canSleep(), setGestures: !a.canSleep(),
-		setExitBg: a.mobile(), setCloseBg: a.mobile(),
+		// Buscar las letras que faltan, solo con las letras de internet.
+		setLyrBatch: a.cfg.UI.LyricsOffline,
+		setExitBg:   a.mobile(), setCloseBg: a.mobile(),
 		// En el móvil el servicio va dentro de la app y no se puede reiniciar.
 		setRate: a.mobile(), setUpdate: a.mobile() && InstallPackage == nil, setResampler: a.mobile(),
 		// iOS no deja a la app usar multicast (SSDP) sin un permiso de Apple:
@@ -353,6 +359,8 @@ func (a *App) updateSettings() {
 			a.mode = modePicker
 		case setRescan:
 			a.startScan()
+		case setLyrBatch:
+			a.toggleLyricsBatch() // lyricsbatch.go
 		case setExitBg, setExitStop:
 			a.exit(cur.id == setExitBg)
 		case setUpdate:
@@ -538,6 +546,11 @@ func (a *App) changeSetting(id, step int) {
 		lv := engine.CrossfeedLevels[cycle(n, i)]
 		a.send("crossfeed", orDefault(lv, "off"))
 		a.status.DSP.Crossfeed = lv
+	case setVocals:
+		n, i := a.settingChoice(id)
+		lv := engine.VocalLevels[cycle(n, i)]
+		a.send("vocals", orDefault(lv, "off"))
+		a.status.DSP.Vocals = lv
 	case setThemeColor:
 		n, i := a.settingChoice(id)
 		c := themeChoices()[cycle(n, i)]
@@ -669,6 +682,8 @@ func (a *App) settingChoice(id int) (n, cur int) {
 		return find(len(cs), func(i int) bool { return cs[i].name == a.themeColor() })
 	case setCrossfeed:
 		return find(len(engine.CrossfeedLevels), func(i int) bool { return engine.CrossfeedLevels[i] == a.dspOf().Crossfeed })
+	case setVocals:
+		return find(len(engine.VocalLevels), func(i int) bool { return engine.VocalLevels[i] == a.dspOf().Vocals })
 	case setRate:
 		return find(len(rateChoices), func(i int) bool { return rateChoices[i] == a.cfg.SampleRate })
 	}
@@ -696,6 +711,8 @@ func (a *App) settingValue(i int) string {
 		return a.alarmLabel()
 	case setRadioDir:
 		return a.radioDir()
+	case setLyrBatch:
+		return a.lyricsBatchSub()
 	case setRescan:
 		return T("rescan_sub")
 	case setLanguage:
@@ -779,6 +796,8 @@ func (a *App) settingValue(i int) string {
 		return T("tc_" + a.themeColor())
 	case setCrossfeed:
 		return crossfeedLabel(a.dspOf().Crossfeed)
+	case setVocals:
+		return vocalsLabel(a.dspOf().Vocals)
 	case setDLNAServer:
 		return onOffLabel(a.cfg.DLNA.Server)
 	case setDLNARenderer:
@@ -871,7 +890,7 @@ func settingNames() [setCount]string {
 		T("set_lyr_karaoke"),
 		T("set_cassette"), T("set_tape_skin"), T("set_tape_label"), T("set_tape_paper"), T("set_tape_font"), T("set_tape_hand"),
 		T("set_tape_glow"), T("set_tape_anim"), T("set_tape_dust"), T("set_tape_reflect"),
-		T("set_gestures"),
+		T("set_gestures"), T("set_vocals"), T("set_lyr_batch"),
 	}
 }
 
@@ -1129,6 +1148,8 @@ func choiceLabel(id, i int) string {
 		return T("tc_" + themeChoices()[i].name)
 	case setCrossfeed:
 		return crossfeedLabel(engine.CrossfeedLevels[i])
+	case setVocals:
+		return vocalsLabel(engine.VocalLevels[i])
 	case setRate:
 		return rateLabel(rateChoices[i])
 	case setCrossfade:
@@ -1192,6 +1213,14 @@ func (a *App) keepPlaying() bool {
 		return *v
 	}
 	return a.status.Platform == "desktop"
+}
+
+// vocalsLabel es el nombre de un nivel de quitar la voz ("" es no).
+func vocalsLabel(level string) string {
+	if level == "" {
+		return onOffLabel(false)
+	}
+	return T("voc_" + level)
 }
 
 // crossfeedLabel es el nombre de un nivel de crossfeed ("" es apagado).

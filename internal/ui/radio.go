@@ -755,6 +755,11 @@ func (a *App) openCountryMenu() {
 		return func() {
 			a.cfg.UI.RadioCountry = c
 			a.saveConfig()
+			if a.screen == YTMusic { // los éxitos de YouTube Music (ytexplore.go)
+				a.ytx.tab, a.ytx.tabFocus, a.ytx.cards[yxCharts] = yxCharts, false, nil
+				a.ytxLoad(yxCharts)
+				return
+			}
 			a.radio.world = false
 			a.radio.tab, a.radio.tabFocus = rtTop, false
 			a.radioLoad(rtTop)

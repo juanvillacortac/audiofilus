@@ -94,7 +94,7 @@ func init() {
 		"rd_g_x":            "Negara atau dunia / cari",
 		"live":              "LIVE",
 		"set_ui_sounds":     "Suara antarmuka",
-		"set_sounds":        "Suara musik",
+		"set_sounds":        "Bunyi kontrol",
 		"snd_off":           "Mati",
 		"snd_low":           "Pelan",
 		"snd_mid":           "Sedang",

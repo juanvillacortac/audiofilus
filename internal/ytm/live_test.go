@@ -82,3 +82,36 @@ func TestPlaylistLive(t *testing.T) {
 		t.Errorf("incomplete first track: %+v", tracks[0])
 	}
 }
+
+// TestExploreLive pide las novedades, los éxitos de un país y un género, y
+// abre la primera lista de éxitos (con red, como TestSearchLive).
+func TestExploreLive(t *testing.T) {
+	if os.Getenv("AUDIOFILUS_NET_TESTS") == "" {
+		t.Skip("set AUDIOFILUS_NET_TESTS=1")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	news, err := NewReleases(ctx, "en", "US")
+	if err != nil || len(news) == 0 {
+		t.Fatalf("new releases: %v (%d)", err, len(news))
+	}
+	t.Logf("new: %s | %s | album %v -> %+v", news[1].ID, news[1].Title, news[1].IsAlbum(), news[1].Album())
+	charts, err := Charts(ctx, "en", "MX")
+	if err != nil || len(charts) == 0 {
+		t.Fatalf("charts: %v (%d)", err, len(charts))
+	}
+	tracks, err := PlaylistTracks(ctx, charts[0].Playlist())
+	if err != nil || len(tracks) == 0 {
+		t.Fatalf("chart %s: %v (%d tracks)", charts[0].Title, err, len(tracks))
+	}
+	t.Logf("chart: %s, %d tracks, first %s - %s", charts[0].Title, len(tracks), tracks[0].Artist(), tracks[0].Title)
+	moods, err := Moods(ctx, "en", "")
+	if err != nil || len(moods) < 10 {
+		t.Fatalf("moods: %v (%d)", err, len(moods))
+	}
+	lists, err := MoodLists(ctx, moods[0], "en", "")
+	if err != nil || len(lists) == 0 {
+		t.Fatalf("mood %s: %v (%d)", moods[0].Title, err, len(lists))
+	}
+	t.Logf("mood %s: %d cards, first %s | %s", moods[0].Title, len(lists), lists[0].Title, lists[0].Sub)
+}

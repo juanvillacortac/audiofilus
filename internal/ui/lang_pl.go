@@ -94,7 +94,7 @@ func init() {
 		"rd_g_x":            "Kraj lub świat / szukaj",
 		"live":              "NA ŻYWO",
 		"set_ui_sounds":     "Dźwięki interfejsu",
-		"set_sounds":        "Dźwięki muzyki",
+		"set_sounds":        "Piknięcia sterowania",
 		"snd_off":           "Wył.",
 		"snd_low":           "Cicho",
 		"snd_mid":           "Średnio",

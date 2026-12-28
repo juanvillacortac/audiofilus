@@ -30,6 +30,9 @@ type Track struct {
 	Year       string `json:"year,omitempty"`
 }
 
+// Seconds es la duración en segundos (0 si no se sabe).
+func (t Track) Seconds() float64 { return parseClock(t.Duration) }
+
 // Artist son los artistas juntos ("A, B").
 func (t Track) Artist() string { return strings.Join(t.Artists, ", ") }
 
@@ -308,9 +311,17 @@ func parsePlaylistRow(r map[string]any) (Track, bool) {
 // call hace una petición a la API interna de la web (search o browse) con
 // el contexto del cliente y devuelve el JSON.
 func call(ctx context.Context, url string, payload map[string]any) (any, error) {
-	payload["context"] = map[string]any{"client": map[string]any{
-		"clientName": "WEB_REMIX", "clientVersion": clientVersion, "hl": "es",
-	}}
+	return callIn(ctx, url, payload, "es", "")
+}
+
+// callIn es call en el idioma hl (los textos que pone YouTube: géneros,
+// títulos de las listas) y para el país gl ("" el que YouTube deduzca).
+func callIn(ctx context.Context, url string, payload map[string]any, hl, gl string) (any, error) {
+	client := map[string]any{"clientName": "WEB_REMIX", "clientVersion": clientVersion, "hl": hl}
+	if gl != "" {
+		client["gl"] = gl
+	}
+	payload["context"] = map[string]any{"client": client}
 	body, _ := json.Marshal(payload)
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(body))
 	if err != nil {

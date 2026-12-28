@@ -129,9 +129,10 @@ type Engine struct {
 	scr      *scratch
 	// speed es la velocidad de reproducción (1: normal) y st, el que la
 	// cambia sin tocar el tono (stretch.go), o nil a velocidad normal.
-	speed float64
-	st    *stretcher
-	xfeed crossfeed // para audífonos (crossfeed.go)
+	speed  float64
+	st     *stretcher
+	xfeed  crossfeed // para audífonos (crossfeed.go)
+	vocals vocals    // quitar la voz (vocals.go)
 
 	// OpenRemote abre una pista remota ("subsonic://...", "radio://..."):
 	// ready si ya puede sonar; si no, empieza a prepararla (bajarla,
@@ -313,6 +314,7 @@ func (e *Engine) Read(p []byte) (int, error) {
 		}
 	}
 	e.eq.process(buf[:n])
+	e.vocals.process(buf[:n]) // antes del crossfeed, que mezcla los lados
 	e.xfeed.process(buf[:n])
 	e.limit.process(buf[:n], e.boost, len(e.eq.bands) > 0 || e.gain > 1)
 	start := time.Now().Add(e.meter.latency)
@@ -898,6 +900,9 @@ func (e *Engine) SetDSP(d DSP) {
 	e.eq.setDSP(d, e.rate)
 	if d.Crossfeed != e.xfeed.level || e.xfeed.rateAt != e.rate {
 		e.xfeed.set(d.Crossfeed, e.rate)
+	}
+	if d.Vocals != e.vocals.level || e.vocals.rateAt != e.rate {
+		e.vocals.set(d.Vocals, e.rate)
 	}
 	e.gain = replayGain(d, e.gainTags, e.gainOK, e.q.Shuffled())
 	if d.Crossfade == 0 {

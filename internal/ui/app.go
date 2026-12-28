@@ -92,6 +92,7 @@ type App struct {
 	lyr       lyricsView
 	lyrCh     chan lyricsResult
 	lyrFinder *lyrics.Finder
+	lyrBatch  lyrBatchState // buscar las letras que faltan (lyricsbatch.go)
 
 	mode           mode
 	scan           *Scan
@@ -204,6 +205,7 @@ type App struct {
 	prompt     *promptState      // un nombre que se está escribiendo (playlists.go)
 	yt         ytState           // YouTube Music, si hay yt-dlp (ytmusic.go)
 	radio      radioState        // la radio por internet (radio.go)
+	ytx        ytxState          // la pantalla de YouTube Music (ytexplore.go)
 	pod        podState          // los podcasts (podcasts.go)
 	snd        soundState        // los sonidos de la interfaz (sounds.go)
 	local      *Library          // la biblioteca de la tarjeta (a.lib es la que se ve)
@@ -610,6 +612,7 @@ func (a *App) Update() error {
 	a.updateServers()
 	a.pollSrvPlaylists() // las listas de servidor editadas (serverplaylists.go)
 	a.updateRadioResults()
+	a.updateYTXResults()
 	a.updatePodResults()
 	a.pollMeta() // lo que vuelve de las herramientas de las etiquetas (tagsui.go)
 	a.pollModules()
@@ -739,6 +742,7 @@ func (a *App) goToSleep() {
 	a.send("sleep", args...)
 	a.sleeping, a.sleepSeen = true, false
 	a.sleepWake = a.status.WakeSeq
+	a.lyrBatch.asleep.Store(true) // el lote de letras espera (lyricsbatch.go)
 	ebiten.SetTPS(10)
 }
 
@@ -748,6 +752,7 @@ func (a *App) exitSleep(tellService bool) {
 		a.send("sleep", "off")
 	}
 	a.sleeping, a.frozen = false, false
+	a.lyrBatch.asleep.Store(false)
 	a.fadingIn, a.sleepFade = true, 0
 	a.lastInput = a.t
 	ebiten.SetFPSMode(ebiten.FPSModeVsyncOn)
@@ -973,6 +978,8 @@ func (a *App) updateMain() {
 		a.updateDownloads()
 	case Radio:
 		a.updateRadio()
+	case YTMusic:
+		a.updateYTX()
 	case Podcasts:
 		a.updatePodcasts()
 	case Modules:
@@ -1512,6 +1519,8 @@ func (a *App) drawScreen(dst *ebiten.Image, s Screen) {
 			a.drawDownloads(dst)
 		case Radio:
 			a.drawRadio(dst)
+		case YTMusic:
+			a.drawYTX(dst)
 		case Podcasts:
 			a.drawPodcasts(dst)
 		case Modules:
@@ -1974,6 +1983,13 @@ func (a *App) writeShots() error {
 		return err
 	}
 	a.menu = nil
+	// El orden de una sección de la biblioteca (sort.go).
+	a.screen, a.libTab, a.tabFocus = LibraryScreen, tabAlbums, true
+	a.openSortMenu(tabAlbums, nil)
+	if err := shot("biblioteca-orden"); err != nil {
+		return err
+	}
+	a.menu, a.tabFocus, a.screen = nil, false, NowPlaying
 	if err := a.shotsNew(shot); err != nil {
 		return err
 	}
@@ -2010,6 +2026,27 @@ func (a *App) writeShots() error {
 	a.menu = nil
 	a.screen, a.yt.sel = Downloads, 1
 	if err := shot("descargas"); err != nil {
+		return err
+	}
+	// La pantalla de YouTube Music, con tarjetas inventadas.
+	a.ytx.recentOK, a.ytx.tried = true, [yxCount]bool{true, true, true, true}
+	a.ytx.cards[yxNew] = []ytm.Card{
+		{ID: "MPREb_1", Title: "Bright as Blasphemy", Sub: "Album • Chevelle"},
+		{ID: "MPREb_2", Title: "Rabbit Hole", Sub: "Single • Chevelle"},
+		{ID: "VLRD_mix", Title: "New releases mix", Sub: "Mix • YouTube Music"},
+		{ID: "MPREb_3", Title: "Hats off to the Bull", Sub: "EP • Chevelle"},
+	}
+	a.ytx.cards[yxCharts] = []ytm.Card{
+		{ID: "VLPL_1", Title: "Trending 20", Sub: "Chart • YouTube Charts"},
+		{ID: "VLPL_2", Title: "Top 100 Music Videos", Sub: "Chart • YouTube Charts"},
+	}
+	a.ytx.moods = []ytm.Mood{{Title: "Chill", Params: "a"}, {Title: "Commute", Params: "b"}, {Title: "Focus", Params: "c"}, {Title: "Rock", Params: "d"}, {Title: "Metal", Params: "e"}}
+	a.screen, a.ytx.tab, a.ytx.tabFocus, a.ytx.sel[yxNew] = YTMusic, yxNew, false, 1
+	if err := shot("youtube-music"); err != nil {
+		return err
+	}
+	a.ytx.tab, a.ytx.sel[yxMoods] = yxMoods, 3
+	if err := shot("youtube-music-generos"); err != nil {
 		return err
 	}
 	// Reproduciendo algo de YouTube Music sin guardar (la portada es la del

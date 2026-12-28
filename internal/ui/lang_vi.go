@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "Ngẫu nhiên",
 		"set_sleep":           "Tắt sau",
 		"set_sleep_mode":      "Chế độ ngủ",
-		"set_sounds":          "Âm thanh của nhạc",
+		"set_sounds":          "Tiếng bíp điều khiển",
 		"set_swap":            "Đổi A/B và X/Y",
 		"set_theme_color":     "Màu",
 		"set_ui_sounds":       "Âm thanh giao diện",

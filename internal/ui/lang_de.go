@@ -481,7 +481,7 @@ func init() {
 		"set_shuffle":       "Zufall",
 		"set_sleep":         "Sleep nach",
 		"set_sleep_mode":    "Sleep-Modus",
-		"set_sounds":        "Musik-Sounds",
+		"set_sounds":        "Steuerungs-Pieptöne",
 		"set_swap":          "A/B und X/Y tauschen",
 		"set_ui_sounds":     "UI-Sounds",
 		"set_volume":        "Lautstärke",

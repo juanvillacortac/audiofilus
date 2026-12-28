@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "隨機",
 		"set_sleep":           "自動關螢幕",
 		"set_sleep_mode":      "關螢幕方式",
-		"set_sounds":          "音樂音效",
+		"set_sounds":          "播放控制提示音",
 		"set_swap":            "交換 A/B 和 X/Y",
 		"set_theme_color":     "顏色",
 		"set_ui_sounds":       "介面音效",

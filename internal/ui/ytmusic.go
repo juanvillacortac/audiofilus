@@ -171,6 +171,7 @@ type ytAlbumDone struct {
 func (a *App) initYT() {
 	a.yt.results = make(chan ytSearchDone, 4)
 	a.yt.album = make(chan ytAlbumDone, 4)
+	a.ytx.results, a.ytx.mood = make(chan ytxResult, 8), -1 // la pantalla (ytexplore.go)
 	a.yt.added = make(chan string, 4)
 	a.yt.events = make(chan ytEvent, 256)
 	// Con sitio para una lista entera (ytm.PlaylistTracks trae hasta mil):
@@ -369,6 +370,7 @@ func (a *App) ytEvent(e ytEvent) {
 	}
 	if !j.remote {
 		a.yt.ids[j.track.ID] = true
+		a.ytLyrics(j.track, j.path) // su letra, para cuando se abra (lyricsbatch.go)
 	}
 	a.flash(T("ytm_saved", j.track.Title))
 	a.ytRescan()
@@ -888,6 +890,7 @@ func lowMemory() bool {
 // ytOpenAlbum pide las canciones de un álbum de YouTube Music; su menú se
 // abre al llegar (ytAlbumMenu).
 func (a *App) ytOpenAlbum(al ytm.Album) {
+	a.ytxRemember(ytm.Card{ID: al.ID, Title: al.Title, Sub: al.Artist, Thumb: al.Thumb}) // Recientes (ytexplore.go)
 	a.flash(T("srv_loading", al.Title))
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -901,6 +904,7 @@ func (a *App) ytOpenAlbum(al ytm.Album) {
 // ytOpenPlaylist pide las canciones de una lista pública; su menú es el de
 // un álbum (ytAlbumMenu).
 func (a *App) ytOpenPlaylist(pl ytm.Playlist) {
+	a.ytxRemember(ytm.Card{ID: pl.ID, Title: pl.Title, Sub: pl.Author, Thumb: pl.Thumb})
 	a.flash(T("srv_loading", pl.Title))
 	go func() {
 		// Una lista larga son varias páginas.
@@ -922,8 +926,8 @@ func (a *App) ytAlbumMenu(r ytAlbumDone) {
 		}
 		return
 	}
-	if a.screen != LibraryScreen || a.libTab != tabSearch {
-		return // se fue de Buscar mientras cargaba
+	if (a.screen != LibraryScreen || a.libTab != tabSearch) && a.screen != YTMusic {
+		return // se fue de Buscar (o de YouTube Music) mientras cargaba
 	}
 	al, tracks := r.al, r.tracks
 	sub := al.Artist

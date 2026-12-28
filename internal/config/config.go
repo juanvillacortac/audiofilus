@@ -197,6 +197,10 @@ type UI struct {
 	// "artists", "folders"), las extensiones que no salen en ella ("mp3",
 	// "flac"...). Lo que no está, sale: un formato nuevo se ve.
 	HiddenFormats map[string][]string `json:"hidden_formats,omitempty"`
+	// LibSort es el orden de cada sección de la biblioteca ("songs",
+	// "albums", "artists"): "title", "year", "added", "plays" o "songs" (ver
+	// sortModes en la interfaz). Lo que no está va en el orden de siempre.
+	LibSort map[string]string `json:"lib_sort,omitempty"`
 	// CloseToBackground: al cerrar la interfaz (la ventana, o si muere), la
 	// música sigue sonando en segundo plano. Sin poner (nil), sí en el
 	// escritorio y no en las portátiles (ver ui.App.keepPlaying).

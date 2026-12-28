@@ -849,7 +849,7 @@ func (d *Daemon) handle(req control.Request) (any, error) {
 		if err := d.setTimer(req.Args); err != nil {
 			return nil, err
 		}
-	case "replaygain", "preamp", "eq", "crossfade", "eqmode", "peq", "peqpreamp", "resampler", "crossfeed":
+	case "replaygain", "preamp", "eq", "crossfade", "eqmode", "peq", "peqpreamp", "resampler", "crossfeed", "vocals":
 		dsp, err := dspCommand(e.DSPConfig(), req.Cmd, req.Args)
 		if err != nil {
 			return nil, err

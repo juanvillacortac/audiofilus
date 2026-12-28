@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "Shuffle",
 		"set_sleep":           "Slapen na",
 		"set_sleep_mode":      "Slaapstand",
-		"set_sounds":          "Muziekgeluiden",
+		"set_sounds":          "Bedieningspiepjes",
 		"set_swap":            "A/B en X/Y wisselen",
 		"set_theme_color":     "Kleur",
 		"set_ui_sounds":       "Interfacegeluiden",

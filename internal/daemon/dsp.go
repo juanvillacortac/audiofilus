@@ -21,6 +21,7 @@ import (
 //	peq <JSON>                (las bandas del paramétrico: [{"type":"peak","freq":1000,"gain":3,"q":1}, ...])
 //	peqpreamp <dB>            (lo que se baja o sube antes del paramétrico)
 //	resampler auto|linear|quality (desde la canción siguiente)
+//	vocals off|light|full     (quitar la voz del centro: karaoke)
 func dspCommand(d engine.DSP, cmd string, args []string) (engine.DSP, error) {
 	num := func(s string) (float64, error) { return strconv.ParseFloat(s, 64) }
 	switch cmd {
@@ -93,6 +94,11 @@ func dspCommand(d engine.DSP, cmd string, args []string) (engine.DSP, error) {
 			return d, errors.New("usage: crossfeed off|light|medium|strong")
 		}
 		d.Crossfeed = strings.TrimPrefix(args[0], "off")
+	case "vocals":
+		if len(args) != 1 || !slices.Contains(engine.VocalLevels, strings.TrimPrefix(args[0], "off")) {
+			return d, errors.New("usage: vocals off|light|full")
+		}
+		d.Vocals = strings.TrimPrefix(args[0], "off")
 	case "resampler":
 		if len(args) != 1 || (args[0] != "auto" && args[0] != "linear" && args[0] != "quality") {
 			return d, errors.New("usage: resampler auto|linear|quality")

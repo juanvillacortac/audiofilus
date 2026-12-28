@@ -65,6 +65,14 @@ Filter 2: ON PK Fc 8800 Hz Gain 5.1 dB Q 1.42
 
 `engine/crossfeed.go`, after the EQ: each channel gets a little of the other through a one-pole low-pass (which also delays it slightly), like hearing speakers, so hard-panned records tire less on headphones. Three bs2b-style levels in `DSP.Crossfeed`: `light` (700 Hz, −9.5 dB), `medium` (700 Hz, −6 dB), `strong` (650 Hz, −4.5 dB); the output is scaled by 1/(1+g) so the summed lows don't get louder. Off (`""`) costs nothing.
 
+## Vocal remover
+
+`engine/vocals.go`, between the EQ and the crossfeed: Moitah's **Center Cut** (the algorithm behind the VirtualDub and foobar2000 karaoke plugins), in the frequency domain. Lead vocals are usually mixed dead center, identical in both channels. The stereo signal goes through a 2048-point STFT (sqrt-Hann analysis and synthesis windows, 50 % overlap, both channels packed into one complex FFT: L real, R imaginary) and, for each bin of each frame, the part the two channels share in phase is computed: with S = L+R and D = L−R, C = S·(1 − |D|/|S|)/2, or 0 when |D| ≥ |S|. If L and R are equal, C is all of it; if only one side plays, or they're in antiphase, C is zero; a half-panned instrument loses only its centered part. C is subtracted from both channels (70 % of it at `light`, all at `full`, in `DSP.Vocals`). Below 120 Hz (bass, kick) and above 14 kHz nothing is removed. No bin ever gets louder, so it can't clip.
+
+The first version subtracted the center's vocal band through a 150 Hz high-pass and a 5 kHz low-pass. Those filters shift phase near their cutoffs, where the subtraction boosted the level by up to 3 dB (it sounded saturated) and left half the voice. The tests now check tones across the band, a panned instrument under a centered voice, and that stereo noise never comes out louder.
+
+It delays the sound by one window (43 ms at 48 kHz) and costs two 2048-point FFTs every 1024 samples (`cfft`: radix-2 on separate float32 real/imaginary arrays, each stage's twiddles contiguous). Measured on the RG34XX-SP at 480 MHz: 109 ms per second of audio (11 % of one core at its lowest clock; the full graphic EQ is 53 ms); with 75 % overlap and a `complex64` FFT it was 311 ms. Voices recorded with stereo reverb leave their reverb; a mono recording loses everything above the bass. Off (`""`) costs nothing.
+
 ## Speed (audiobooks and podcasts)
 
 `engine/stretch.go` changes the playback speed without changing the pitch, with WSOLA: 32 ms windows (1536 frames at 48 kHz) with half overlap and a Hann window; each window is taken `speed` times further along the input than along the output, shifted up to ±10 ms to where it best matches what was just played (normalized cross-correlation on a decimated mono mix). It runs after the resampler, at the output rate, only when the speed isn't 1, so music never pays for it. The engine resets it on seeks and on song changes, and `Status.Position` accounts for what it holds (`stretcher.Pending`) and for the output buffer at that speed. The UI sets it per track: `ui.book_speed` (0.75× to 2×) for audiobooks and podcasts, 1× for everything else.
@@ -77,6 +85,7 @@ peq '<JSON array of bands>'      # replaces all bands, at most 10
 peqpreamp <dB>
 resampler auto|linear|quality
 crossfeed off|light|medium|strong
+vocals off|light|full
 speed <0.5..3>                   # not saved; the UI sends it per track
 ```
 

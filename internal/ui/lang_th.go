@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "สุ่ม",
 		"set_sleep":           "ปิดหลังจาก",
 		"set_sleep_mode":      "โหมดพักเครื่อง",
-		"set_sounds":          "เสียงประกอบเพลง",
+		"set_sounds":          "เสียงบี๊ปของปุ่มควบคุม",
 		"set_swap":            "สลับ A/B และ X/Y",
 		"set_theme_color":     "สี",
 		"set_ui_sounds":       "เสียงอินเทอร์เฟซ",

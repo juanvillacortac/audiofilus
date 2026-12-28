@@ -41,3 +41,19 @@ func TestDSPCommandsPEQ(t *testing.T) {
 		}
 	}
 }
+
+// TestDSPCommandVocals comprueba "vocals": los niveles, off y uno que no
+// existe.
+func TestDSPCommandVocals(t *testing.T) {
+	var d engine.DSP
+	d, err := dspCommand(d, "vocals", []string{"full"})
+	if err != nil || d.Vocals != "full" {
+		t.Fatalf("vocals full: %q, %v", d.Vocals, err)
+	}
+	if d, err = dspCommand(d, "vocals", []string{"off"}); err != nil || d.Vocals != "" {
+		t.Errorf("vocals off: %q, %v", d.Vocals, err)
+	}
+	if _, err = dspCommand(d, "vocals", []string{"loud"}); err == nil {
+		t.Error("vocals loud: no error")
+	}
+}

@@ -46,6 +46,14 @@ func letterOf(s string) string {
 // "" si la vista no está en orden alfabético (un álbum o una lista van en su
 // orden propio).
 func (v *view) letterKey(i int, nested bool) string {
+	switch {
+	case v.sort == "title" && v.kind == vAlbums:
+		return v.albums[i].Title
+	case v.sort == "title" && v.kind == vSongs:
+		return v.songs[i].Title
+	case v.sort != "":
+		return "" // por año, fecha o escuchas: las letras no van en orden
+	}
 	switch v.kind {
 	case vAlbums:
 		if nested {

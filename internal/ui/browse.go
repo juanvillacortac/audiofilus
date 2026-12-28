@@ -57,6 +57,7 @@ type view struct {
 	dirs      []string
 	stats     []statRow // las filas de las estadísticas (vStats)
 	scr       scroller  // el desplazamiento con el dedo (pointer.go)
+	sort      string    // el orden de la sección (sort.go): "" es el de siempre
 }
 
 // count es cuántos elementos se pueden elegir en la vista.
@@ -81,9 +82,11 @@ func (a *App) rootView(tab int) *view {
 	l := a.lib
 	switch tab {
 	case tabAlbums:
-		return &view{kind: vAlbums, title: T("tab_albums"), albums: a.keepAlbums(tab, l.Albums)}
+		mode := a.libSort(tab)
+		return &view{kind: vAlbums, title: T("tab_albums"), albums: a.sortAlbums(a.keepAlbums(tab, l.Albums), mode), sort: mode}
 	case tabArtists:
-		return &view{kind: vArtists, title: T("tab_artists"), artists: a.keepArtists(tab, l.Artists)}
+		mode := a.libSort(tab)
+		return &view{kind: vArtists, title: T("tab_artists"), artists: a.sortArtists(a.keepArtists(tab, l.Artists), mode), sort: mode}
 	case tabLists:
 		pls := l.Playlists
 		if l == a.local { // las que salen solas, en la biblioteca de aquí
@@ -96,7 +99,8 @@ func (a *App) rootView(tab int) *view {
 		}
 		return &view{kind: vFolder, title: T("tab_folders"), dirs: l.Roots}
 	}
-	return &view{kind: vSongs, title: T("tab_songs"), songs: a.keepSongs(tab, l.Songs)}
+	mode := a.libSort(tabSongs)
+	return &view{kind: vSongs, title: T("tab_songs"), songs: a.sortSongs(a.keepSongs(tab, l.Songs), mode), sort: mode}
 }
 
 func (a *App) folderView(dir string) *view {
@@ -218,6 +222,9 @@ func (a *App) updateLibrary() {
 		return
 	case in.Pressed(ActMenu) && n > 0:
 		a.openItemMenu(v)
+		if a.menu != nil && !nested && sortModes[a.libTab] != nil {
+			a.menu.items = append(a.menu.items, a.sortItem(a.libTab)) // sort.go
+		}
 		return
 	case in.Pressed(ActMenu) && v.kind == vPlaylists:
 		// Sin listas aún: Start crea una.
@@ -294,6 +301,8 @@ func (a *App) updateTabs() {
 		if a.libTab == tabSearch {
 			a.search.typing = true // se entra escribiendo
 		}
+	case in.Pressed(ActMenu) && sortModes[a.libTab] != nil:
+		a.openSortMenu(a.libTab, nil) // sort.go
 	case in.Pressed(ActBack):
 		a.screen = NowPlaying
 	}

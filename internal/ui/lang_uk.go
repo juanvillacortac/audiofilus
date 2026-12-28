@@ -584,7 +584,7 @@ func init() {
 		"set_shuffle":         "Перемішування",
 		"set_sleep":           "Вимкнути через",
 		"set_sleep_mode":      "Режим сну",
-		"set_sounds":          "Звуки музики",
+		"set_sounds":          "Сигнали керування",
 		"set_swap":            "Поміняти A/B і X/Y",
 		"set_theme_color":     "Колір",
 		"set_ui_sounds":       "Звуки інтерфейсу",

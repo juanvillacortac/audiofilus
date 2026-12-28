@@ -482,7 +482,7 @@ func init() {
 		"set_shuffle":       "シャッフル",
 		"set_sleep":         "スリープまで",
 		"set_sleep_mode":    "スリープ方式",
-		"set_sounds":        "音楽の効果音",
+		"set_sounds":        "再生操作のビープ音",
 		"set_swap":          "A/B と X/Y を入れ替え",
 		"set_ui_sounds":     "操作音",
 		"set_volume":        "音量",
