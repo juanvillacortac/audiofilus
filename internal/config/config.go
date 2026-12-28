@@ -127,6 +127,10 @@ type Sleep struct {
 	Governor      string `json:"governor"`
 	RumbleMS      int    `json:"rumble_ms"`
 	PauseRumbleMS int    `json:"pause_rumble_ms"`
+	// GesturesOff apaga los gestos de los gatillos durante el sleep (Start
+	// sigue despertando): en consolas con gatillos flojos, como la Miyoo
+	// Flip cerrada en el bolsillo, se disparaban solos (#23).
+	GesturesOff bool `json:"gestures_off,omitempty"`
 }
 
 // UI son las opciones de la interfaz.

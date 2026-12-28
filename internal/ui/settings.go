@@ -75,6 +75,7 @@ const (
 	setTapeAnim
 	setTapeDust
 	setTapeReflect
+	setGestures
 	setCount
 )
 
@@ -155,6 +156,7 @@ var settingSections = []settingSection{
 	{"sec_screen", []settingTile{
 		{setSleep, "moon", tileChoice},
 		{setSleepMode, "screen", tileChoice},
+		{setGestures, "pad", tileToggle},
 		{setClock, "clock", tileToggle},
 		{setThemeColor, "palette", tileChoice},
 		{setOrientation, "screen", tileChoice},
@@ -213,7 +215,7 @@ type tileRect struct {
 // portátiles, y en el móvil la música ya sigue al salir de la app (sin
 // "Segundo plano" ni "Al cerrar, seguir"). Una sección sin baldosas no sale.
 func (a *App) sections() []settingSection {
-	hide := map[int]bool{setSleep: !a.canSleep(), setSleepMode: !a.canSleep(),
+	hide := map[int]bool{setSleep: !a.canSleep(), setSleepMode: !a.canSleep(), setGestures: !a.canSleep(),
 		setExitBg: a.mobile(), setCloseBg: a.mobile(),
 		// En el móvil el servicio va dentro de la app y no se puede reiniciar.
 		setRate: a.mobile(), setUpdate: a.mobile() && InstallPackage == nil, setResampler: a.mobile(),
@@ -495,6 +497,10 @@ func (a *App) changeSetting(id, step int) {
 	case setTapeReflect:
 		a.cfg.UI.Tape.NoReflection = !a.cfg.UI.Tape.NoReflection
 		a.saveConfig()
+	case setGestures:
+		a.cfg.Sleep.GesturesOff = !a.cfg.Sleep.GesturesOff
+		a.saveConfig()
+		a.send("gestures", onOffArg(!a.cfg.Sleep.GesturesOff))
 	case setVGMAccurate:
 		a.cfg.VGMAccurate = !a.cfg.VGMAccurate
 		a.saveConfig()
@@ -747,6 +753,8 @@ func (a *App) settingValue(i int) string {
 		return a.formatsSummary()
 	case setSwapAB:
 		return onOffLabel(a.cfg.UI.SwapAB)
+	case setGestures:
+		return onOffLabel(!a.cfg.Sleep.GesturesOff)
 	case setCloseBg:
 		return onOffLabel(a.keepPlaying())
 	case setLyricsWeb:
@@ -839,6 +847,8 @@ func (a *App) settingOn(id int) bool {
 		return a.cfg.DLNA.Renderer
 	case setSwapAB:
 		return a.cfg.UI.SwapAB
+	case setGestures:
+		return !a.cfg.Sleep.GesturesOff
 	case setCloseBg:
 		return a.keepPlaying()
 	case setLyricsWeb:
@@ -861,6 +871,7 @@ func settingNames() [setCount]string {
 		T("set_lyr_karaoke"),
 		T("set_cassette"), T("set_tape_skin"), T("set_tape_label"), T("set_tape_paper"), T("set_tape_font"), T("set_tape_hand"),
 		T("set_tape_glow"), T("set_tape_anim"), T("set_tape_dust"), T("set_tape_reflect"),
+		T("set_gestures"),
 	}
 }
 

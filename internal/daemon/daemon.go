@@ -983,6 +983,15 @@ func (d *Daemon) handle(req control.Request) (any, error) {
 		d.mu.Unlock()
 		d.rumble(150 * time.Millisecond)
 		return nil, nil
+	case "gestures":
+		// gestures on|off: los gestos de los gatillos en el sleep (Ajustes).
+		if len(req.Args) != 1 || req.Args[0] != "on" && req.Args[0] != "off" {
+			return nil, errors.New("usage: gestures on|off")
+		}
+		d.mu.Lock()
+		d.cfg.Sleep.GesturesOff = req.Args[0] == "off"
+		d.mu.Unlock()
+		return nil, nil
 	case "volstep":
 		// volstep <+N|-N>: los botones de volumen (y + y - de la interfaz).
 		if len(req.Args) != 1 {

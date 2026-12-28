@@ -105,12 +105,24 @@ func (d *Daemon) readPad(r *input.Reader) {
 			}
 		}
 		if d.inSleep() {
-			if a := gestures.Event(ev); a != input.NoAction {
+			d.mu.Lock()
+			off := d.cfg.Sleep.GesturesOff
+			d.mu.Unlock()
+			if a := sleepGesture(gestures.Event(ev), off); a != input.NoAction {
 				log.Printf("gesture: %v", a)
 				d.act(a)
 			}
 		}
 	}
+}
+
+// sleepGesture es lo que hace un gesto del sleep: con los gestos apagados
+// (Ajustes, #23), nada salvo despertar con Start.
+func sleepGesture(a input.Action, off bool) input.Action {
+	if off && a != input.Wake {
+		return input.NoAction
+	}
+	return a
 }
 
 // act ejecuta una acción de un gesto o de un atajo, con su vibración y su

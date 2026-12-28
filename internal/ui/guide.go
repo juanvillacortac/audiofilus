@@ -166,6 +166,16 @@ func (a *App) drawGuide(dst *ebiten.Image) {
 	rect(dst, 0, 0, w, h, withAlpha(th.Shadow, 0xe8))
 	const rowH, headH = guideRowH, guideHeadH
 	cols := guideColumns(own, all, a.canSleep(), w, h)
+	if a.cfg.Sleep.GesturesOff {
+		// Sin los gestos (Ajustes), del sleep solo quedan entrar y salir.
+		for _, secs := range cols {
+			for i := range secs {
+				if secs[i].head == "g_sleep_head" {
+					secs[i].rows = []hint{guideSleep[0], guideSleep[len(guideSleep)-1]}
+				}
+			}
+		}
+	}
 	if a.gm.on {
 		// En el modo juego, el sleep es el de Knulli: en vez de sus gestos,
 		// lo que se puede hacer con la música dentro de un juego.
