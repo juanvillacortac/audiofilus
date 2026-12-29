@@ -102,8 +102,11 @@ func controllerArgs() []string {
 }
 
 // knulliEnv es el entorno para el juego: el de ahora sin lo que pone
-// PortMaster para Audiofilus (su mapeo de SDL, el backend de la interfaz) y
-// con lo que pone EmulationStation.
+// PortMaster para Audiofilus (su mapeo de SDL, el backend de la interfaz y
+// las PM_*) y con lo que pone EmulationStation. Las PM_* sobran porque
+// funcs.txt sale sin definir sus funciones si ve PM_FUNCS_VERSION, y bash
+// no hereda las funciones: el port se quedaría sin bind_directories ni
+// pm_finish. Cada port las vuelve a cargar.
 func knulliEnv() []string {
 	var out []string
 	for _, kv := range os.Environ() {
@@ -111,6 +114,7 @@ func knulliEnv() []string {
 		switch {
 		case k == "SDL_GAMECONTROLLERCONFIG", k == "SDL_GAMECONTROLLERCONFIG_FILE",
 			strings.HasPrefix(k, "EBITENGINE_"), strings.HasPrefix(k, "AUDIOFILUS_"),
+			strings.HasPrefix(k, "PM_"),
 			k == "HOME", k == "XDG_CONFIG_HOME", k == "XDG_RUNTIME_DIR":
 			continue
 		}

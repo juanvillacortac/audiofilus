@@ -63,7 +63,7 @@ The media buttons on bluetooth headphones (BlueZ creates an "(AVRCP)" device whe
 
 ## Background shortcut
 
-Always active, also inside games: **FN three times** and then L1 / R1 / L2 / R2 / **Select (pause)**. See [architecture.md](architecture.md).
+Active inside games, with the interface closed and during its sleep: **FN three times** and then L1 / R1 / L2 / R2 / **Select (pause)**. See [architecture.md](architecture.md).
 
 ## Test on the console (October 17, 2026)
 

@@ -21,3 +21,18 @@ func TestSleepGestureOff(t *testing.T) {
 		t.Errorf("Start with gestures off: got %v, want wake", got)
 	}
 }
+
+// TestFNShortcutWithApp comprueba que el atajo de FN no actúa con la interfaz
+// abierta y despierta (su triple FN cambia de modo y su Select es suyo), y
+// sí en un juego o en el sleep de la app.
+func TestFNShortcutWithApp(t *testing.T) {
+	for _, c := range []struct{ open, sleeping, want bool }{
+		{false, false, true}, // un juego o la app cerrada
+		{true, true, true},   // el sleep de la app
+		{true, false, false}, // la interfaz en pantalla
+	} {
+		if got := fnShortcutOn(c.open, c.sleeping); got != c.want {
+			t.Errorf("open=%v sleeping=%v: got %v, want %v", c.open, c.sleeping, got, c.want)
+		}
+	}
+}

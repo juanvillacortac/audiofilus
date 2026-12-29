@@ -29,7 +29,7 @@ How it is built:
 
 - **`awake`** is a permission that expires: the interface sends `awake on` when it opens and renews it (it lasts 60 s by default). The daemon prevents suspend only if the permission is valid **and** music is playing (`updateAwake`). If the interface hangs, the permission expires and the console goes back to suspending on its own. In game mode the interface sends `awake open` instead: the app counts as open (the console's volume buttons go through the service, so the volume indicator shows, and the system volume is watched) but suspend is not blocked, since there Knulli's own sleep rules.
 - **`sleep`** is the app's pseudo-sleep (screen off, double-tap gestures); the interface requests it.
-- **The background shortcut** is always active: FN three times in a row (each press less than 400 ms after the previous one) and, within 1.5 s, L1 (previous), R1 (next), L2 (−10 s), R2 (+10 s) or Select (pause). A short vibration confirms it is armed. Any other button between the FN presses cancels it, so it doesn't clash with games that use FN.
+- **The background shortcut** is active in games, with the interface closed and during its sleep (not with the interface on screen, where FN three times switches between the player and game mode, and the Select after it belongs to the interface; `Daemon.fnShortcut`): FN three times in a row (each press less than 400 ms after the previous one) and, within 1.5 s, L1 (previous), R1 (next), L2 (−10 s), R2 (+10 s) or Select (pause). A short vibration confirms it is armed. Any other button between the FN presses cancels it, so it doesn't clash with games that use FN.
 
 ## The controller
 

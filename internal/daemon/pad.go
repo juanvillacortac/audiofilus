@@ -94,7 +94,11 @@ func (d *Daemon) readPad(r *input.Reader) {
 			return
 		}
 		if h.Enabled {
-			switch a := combo.Event(ev); a {
+			a := combo.Event(ev)
+			if a != input.NoAction && !d.fnShortcut() {
+				a = input.NoAction
+			}
+			switch a {
 			case input.NoAction:
 			case input.Armed:
 				log.Print("hotkey armed (FN)")
@@ -115,6 +119,20 @@ func (d *Daemon) readPad(r *input.Reader) {
 		}
 	}
 }
+
+// fnShortcut dice si el atajo de FN del servicio vale ahora: no con la
+// interfaz abierta y despierta, porque ahí el triple FN pasa del reproductor
+// al modo juego y el Select que viene después es de la interfaz (abre la
+// barra o el menú Sistema), no un pausar. En el sleep de la app y con un
+// juego, sí.
+func (d *Daemon) fnShortcut() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return fnShortcutOn(d.appOpen, d.sleeping)
+}
+
+// fnShortcutOn es fnShortcut sin el estado del servicio.
+func fnShortcutOn(appOpen, sleeping bool) bool { return !appOpen || sleeping }
 
 // sleepGesture es lo que hace un gesto del sleep: con los gestos apagados
 // (Ajustes, #23), nada salvo despertar con Start.
