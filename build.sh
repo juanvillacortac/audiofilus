@@ -116,7 +116,7 @@ if [ -d build/ffmpeg/libs.aarch64 ]; then
     mkdir -p "$pkg/audiofilus/libs.$a"
     cp build/ffmpeg/libs.$a/libavshim.so "$pkg/audiofilus/libs.$a/"
   done
-  lic ffmpeg build/ffmpeg/ffmpeg-LICENSE.txt build/ffmpeg/ffmpeg-SOURCE.txt
+  lic avshim build/ffmpeg/ffmpeg-LICENSE.txt build/ffmpeg/ffmpeg-SOURCE.txt
 else
   echo "build/ffmpeg missing: the packages go without WMA (tools/ffmpeg/build.sh)" >&2
 fi

@@ -1,7 +1,4 @@
 #!/bin/bash
-# PortMaster launcher for audiofilus: opens the UI, which starts the audio
-# service (audiofilus daemon) from its own folder. The service outlives the UI
-# only when "Go to background" was chosen; otherwise the music stops on exit.
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -19,6 +16,10 @@ source $controlfolder/control.txt
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
 get_controls
 
+# PortMaster launcher for audiofilus: opens the UI, which starts the audio
+# service (audiofilus daemon) from its own folder. The service outlives the UI
+# only when "Go to background" was chosen; otherwise the music stops on exit.
+
 GAMEDIR="/$directory/ports/audiofilus"
 
 # The binary for this machine: audiofilus.aarch64 or .x86_64. It is the UI, the
@@ -26,6 +27,7 @@ GAMEDIR="/$directory/ports/audiofilus"
 # itself again (named audiofilusd, so gptokeyb's exit hotkey, which kills by
 # command line, leaves the music playing).
 ARCH="${DEVICE_ARCH:-$(uname -m)}"
+# Anything that is not x86_64 gets the arm64 binary.
 case "$ARCH" in
   x86_64 | amd64) ARCH=x86_64 ;;
   *) ARCH=aarch64 ;;
@@ -33,6 +35,7 @@ esac
 BINARY="audiofilus.${ARCH}"
 
 cd "$GAMEDIR"
+# Unpacking the zip by hand loses the executable bit.
 chmod +x "$BINARY" 2>/dev/null
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
@@ -86,6 +89,7 @@ while :; do
     rm -f "$RESTART"
     continue
   fi
+  # No game to launch: the user closed the UI.
   [ -f "$LAUNCH" ] || break
   # No exit hotkey during the game: it would kill the launcher, not the game.
   $ESUDO pkill -x gptokeyb 2>/dev/null

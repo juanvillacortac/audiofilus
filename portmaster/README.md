@@ -20,3 +20,13 @@ Uses libgme (LGPL 2.1), libvgm (GPL 2.0) and libfdk-aac. Their licenses and thos
 | Select | Screens bar (twice: previous screen) |
 | FN (hold) | Controls guide |
 | Start ×2 | Sleep: screen off, music on (Start wakes it) |
+
+## Compile
+With Go and zig installed (see `mise.toml`), or with Docker, in a copy of the repository:
+
+```sh
+./build.sh
+docker build --target dist --output dist .
+```
+
+Either one writes the port to `dist/audiofilus.zip`.
