@@ -26,6 +26,7 @@ dist/audiofilus                                        # the interface (starts t
 dist/audiofilus -shots /tmp/s -music ~/Music           # screenshots of every screen and aspect ratio
 dist/audiofilus -bench lake -music ~/Music             # CPU and memory per frame of a visualizer
 docker build --target dist --output dist .             # same as build.sh, nothing to install
+nix develop                                            # Go and the libraries loaded at run time (X11, GL, ALSA, SDL2, decoders); nix develop .#tools adds zig, cmake, imagemagick, gh
 ```
 
 With `go run`, the binary lives in a temporary folder; to keep the configuration in a fixed place use `AUDIOFILUS_HOME=$PWD/run go run ./cmd/audiofilus ...`, or build with `./build.sh`.

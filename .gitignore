@@ -8,3 +8,5 @@
 /run/
 audiofilus.json
 /data/
+# direnv (nix develop)
+/.direnv/

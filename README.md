@@ -276,6 +276,13 @@ With Docker, nothing else needed:
 docker build --target dist --output dist .
 ```
 
+Or with Nix, nothing else to install:
+
+```sh
+nix develop  # Go and the libraries loaded at run time (X11, OpenGL, ALSA, SDL2, decoders); nix develop .#tools adds zig, cmake, imagemagick, gh
+./build.sh
+```
+
 Or with Go (see `go.mod` for the version; the desktop build needs the X11, OpenGL and ALSA headers, e.g. `libgl1-mesa-dev xorg-dev libasound2-dev`):
 
 ```sh
