@@ -54,22 +54,24 @@ type epProgress struct {
 
 // podState es la pantalla de los podcasts.
 type podState struct {
-	tab      int
-	tabFocus bool
-	sel      [ptCount]int
-	lists    [ptCount][]podcast.Show
-	loading  [ptCount]bool
-	query    string
-	results  chan podResult
-	subs     []*subscription
-	progress map[string]epProgress // por archivo del episodio
-	open     *subscription         // el podcast abierto (sus episodios)
-	epSel    int
-	scr      [ptCount]scroller // el desplazamiento con el dedo de cada lista
-	epScr    scroller          // y el de los episodios
-	loaded   bool
-	savedAt  float64
-	dirty    bool
+	tab       int
+	tabFocus  bool
+	sel       [ptCount]int
+	lists     [ptCount][]podcast.Show
+	loading   [ptCount]bool
+	query     string
+	results   chan podResult
+	subs      []*subscription
+	progress  map[string]epProgress // por archivo del episodio
+	open      *subscription         // el podcast abierto (sus episodios)
+	epSel     int
+	scr       [ptCount]scroller // el desplazamiento con el dedo de cada lista
+	epScr     scroller          // y el de los episodios
+	opmlFiles chan []string     // los .opml encontrados para importar
+	opmlIn    chan podOPML      // el .opml elegido, ya leído
+	loaded    bool
+	savedAt   float64
+	dirty     bool
 }
 
 type podResult struct {
@@ -90,6 +92,8 @@ func (a *App) podDir() string      { return filepath.Join(a.paths.Data, "podcast
 func (a *App) initPodcasts() {
 	p := &a.pod
 	p.results = make(chan podResult, 16)
+	p.opmlFiles = make(chan []string, 4)
+	p.opmlIn = make(chan podOPML, 4)
 	p.progress = map[string]epProgress{}
 	if b, err := os.ReadFile(a.podFile()); err == nil {
 		_ = json.Unmarshal(b, &p.subs)
@@ -179,10 +183,19 @@ func (a *App) podLoad(tab int) {
 	}()
 }
 
+// podFetchSem limita los RSS que se leen a la vez de fondo: una importación
+// grande puede traer cientos de podcasts y no se quiere inundar la red de la
+// consola. El podcast que se abre (opens) no hace cola: alguien lo espera.
+var podFetchSem = make(chan struct{}, 4)
+
 // podFetch lee el RSS de show en segundo plano; opens: abrirlo al llegar.
 func (a *App) podFetch(show podcast.Show, opens bool) {
 	p := &a.pod
 	go func() {
+		if !opens {
+			podFetchSem <- struct{}{}
+			defer func() { <-podFetchSem }()
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 		defer cancel()
 		s, eps, err := podcast.Fetch(ctx, show.Feed)
@@ -409,7 +422,7 @@ func (a *App) updatePodcasts() {
 		a.showMenu(list[*sel])
 	case in.Pressed(ActMenu), in.Pressed(ActShuffle) && p.tab == ptSearch:
 		if p.tab == ptSubs {
-			a.podAskURL()
+			a.podSubsMenu()
 		} else {
 			a.podAskSearch()
 		}
@@ -440,6 +453,20 @@ func (a *App) podAskURL() {
 		a.subscribe(podcast.Show{Feed: u, Title: u})
 		a.podFetch(podcast.Show{Feed: u, Title: u}, false)
 	})
+}
+
+// podSubsMenu es el menú cuando la pestaña de suscripciones está vacía (Start
+// sin podcasts): añadir por RSS o importar un OPML. En el móvil, donde no hay
+// carpetas con archivos, va directo a pedir el RSS.
+func (a *App) podSubsMenu() {
+	if a.mobile() {
+		a.podAskURL()
+		return
+	}
+	m := &menu{title: T("pd_subs")}
+	m.items = append(m.items, menuItem{label: T("pd_add_url"), icon: "pencil", do: a.podAskURL})
+	m.items = append(m.items, menuItem{label: T("pd_import_opml"), icon: "arrow_d", do: a.podFindOPML})
+	a.menu = m
 }
 
 // subscribe se suscribe a un podcast.
@@ -483,6 +510,12 @@ func (a *App) showMenu(show podcast.Show) {
 	if a.pod.tab == ptSubs {
 		m.items = append(m.items, menuItem{label: T("pd_add_url"), icon: "pencil", do: a.podAskURL},
 			menuItem{label: T("pd_refresh_all"), icon: "repeat", do: func() { a.refreshSubs(true) }})
+		if !a.mobile() { // en el móvil no hay carpetas donde dejar el .opml
+			m.items = append(m.items, menuItem{label: T("pd_import_opml"), icon: "arrow_d", do: a.podFindOPML})
+			if len(a.pod.subs) > 0 {
+				m.items = append(m.items, menuItem{label: T("pd_export_opml"), icon: "arrow_u", do: a.podExportOPML})
+			}
+		}
 	}
 	a.menu = m
 }
